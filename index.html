@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IndiaMART seller onboarding demo</title>
+<meta name="claude:search" content="Clickable mock demo of a sole proprietor seller onboarding journey in IndiaMART branding, powered by Decentro. A seller verifies identity through CKYC with an OTP, fetches Aadhaar and Udyam from DigiLocker, adds GST or another business proof, and declares annual turnover. A developer console shows the API request and response behind each step. All data is fictional.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, trustworthy seller onboarding flow; IndiaMART leads, Decentro sits quietly underneath.
+   IDEA: the real product screen a seller would see on IndiaMART, plus the engineer's view of each call.
+   PICTURE: the working flow itself, one step at a time, with the developer console beside it.
+   COLOUR and TYPE: IndiaMART navy #2e3191 and red #ec1c24 on white; Inter for UI (Decentro product rule), mono for code.
+   LAYOUT: rail | step card | console on desktop; card + drawer on tablet; full-screen app with bottom sheet on phone. Nothing scrolls the page. */
+
+/* @dev Every screen below is mocked. No network calls are made; all names, PAN, Aadhaar, Udyam and GSTIN values are fictional. */
+
+:root{
+  color-scheme:light;
+  --background:#ffffff; --foreground:#1c2024; --muted:#f1f5f9; --muted-foreground:#5b6577;
+  --border:#e2e8f0; --radius:10px; --page:#f4f5fa;
+  --primary:#2e3191; --primary-hover:#25287a; --primary-soft:#eef0fb; --accent:#ec1c24;
+  --success:#15803d; --success-soft:#e9f7ee; --warn-soft:#fff7e6; --warn:#92400e;
+  --code-bg:#0e1326; --code-panel:#151b33; --code-ink:#d7dcf0; --code-muted:#8a93b6;
+  --fs-h:clamp(19px,2.9vh,26px); --fs-b:clamp(14px,1.75vh,15.5px); --fs-s:clamp(12.5px,1.5vh,13.5px);
+  --gap:clamp(10px,1.8vh,18px); --pad:clamp(16px,2.6vh,28px);
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--foreground);font:var(--fs-b)/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.app{height:100dvh;display:flex;flex-direction:column}
+.top{height:60px;flex:none;display:flex;align-items:center;gap:14px;padding:0 20px;background:#fff;border-bottom:1px solid var(--border)}
+.top img{height:30px;width:auto;display:block}
+.top .vr{width:1px;height:24px;background:var(--border)}
+.top .ttl{font-weight:600;font-size:15px}
+.top .sp{flex:1}
+.chip{font-size:12px;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:var(--radius);border:1px solid transparent;font-weight:600;font-size:var(--fs-b);transition:background .15s,border-color .15s}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-primary:disabled{background:#c7cbe3;cursor:not-allowed}
+.btn-outline{background:#fff;border-color:var(--border)}
+.btn-outline:hover{background:var(--muted)}
+.btn-link{background:none;border:0;color:var(--primary);font-weight:600;padding:0 4px;min-height:44px}
+.btn-sm{min-height:38px;padding:0 14px;font-size:14px}
+.cbtn .lbl{white-space:nowrap}
+
+.body{flex:1;display:grid;grid-template-columns:248px minmax(0,1fr) 0;min-height:0;position:relative}
+.body.con-open{grid-template-columns:248px minmax(0,1fr) min(440px,34vw)}
+
+/* step rail */
+.rail{background:#fff;border-right:1px solid var(--border);padding:24px 18px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+.rail h2{font-size:12px;font-weight:600;color:var(--muted-foreground);margin:0 0 10px 8px;letter-spacing:.2px}
+.rs{display:flex;align-items:center;gap:12px;padding:10px 8px;border-radius:8px;color:var(--muted-foreground);font-weight:500;font-size:14px}
+.rs .dot{width:26px;height:26px;flex:none;border-radius:50%;border:1.5px solid var(--border);display:grid;place-items:center;font-size:12px;font-weight:600;background:#fff}
+.rs.on{background:var(--primary-soft);color:var(--primary)}
+.rs.on .dot{border-color:var(--primary);color:var(--primary)}
+.rs.ok{color:var(--foreground)}
+.rs.ok .dot{background:var(--primary);border-color:var(--primary);color:#fff}
+.rail .foot{margin-top:auto;font-size:12.5px;color:var(--muted-foreground);padding:12px 8px 0;border-top:1px solid var(--border)}
+
+/* step card */
+.main{display:flex;justify-content:center;padding:clamp(12px,2.4vh,28px) 20px;min-height:0}
+.card{width:100%;max-width:620px;height:100%;background:#fff;border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px -12px rgba(46,49,145,.12);position:relative}
+.prog{display:none;padding:14px var(--pad) 0;font-size:12.5px;color:var(--muted-foreground);font-weight:500}
+.prog .bar{height:4px;border-radius:4px;background:var(--muted);margin-top:8px;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--primary);border-radius:4px;transition:width .35s ease}
+.stage{flex:1;overflow:auto;padding:var(--pad);display:flex;flex-direction:column;gap:var(--gap)}
+.actions{flex:none;display:flex;gap:10px;align-items:center;padding:12px var(--pad);border-top:1px solid var(--border);background:#fff}
+.actions .grow{flex:1}
+.actions .btn-primary{min-width:160px}
+.pb{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 0 11px;font-size:11.5px;color:#667085;background:#fafbfc;border-top:1px solid var(--border)}
+.pb svg{display:block}
+.pb.hide{display:none}
+
+.eyebrow{font-size:var(--fs-s);font-weight:600;color:var(--accent)}
+h1{font-size:var(--fs-h);line-height:1.2;margin:0;letter-spacing:-.2px;text-wrap:balance}
+.lead{margin:0;color:var(--muted-foreground)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13.5px;font-weight:600}
+.inp{display:flex;align-items:center;border:1px solid var(--border);border-radius:var(--radius);background:#fff;min-height:46px;overflow:hidden}
+.inp:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.inp .pre{padding:0 12px;color:var(--muted-foreground);border-right:1px solid var(--border);align-self:stretch;display:grid;place-items:center;background:var(--muted);font-weight:500}
+.inp input,.inp select{border:0;outline:0;flex:1;padding:0 12px;height:46px;font-size:16px;background:transparent;letter-spacing:.3px}
+.inp .btn{border-radius:0;min-height:46px}
+.hint{font-size:12.5px;color:var(--muted-foreground)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:#3b4252;cursor:pointer}
+.check input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--primary);flex:none}
+.otp{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:24px!important;letter-spacing:12px!important;text-align:center}
+
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.steps li{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--border)}
+.steps li:last-child{border-bottom:0}
+.ic{width:40px;height:40px;flex:none;border-radius:10px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center}
+.steps b{display:block;font-weight:600;font-size:14.5px}
+.steps span{font-size:13px;color:var(--muted-foreground)}
+
+.hero{display:flex;align-items:center;gap:16px;padding:clamp(14px,2.2vh,20px);border-radius:12px;background:#2e3191;color:#fff}
+.hero p{margin:2px 0 0;opacity:.85;font-size:13.5px}
+.hero b{font-size:16px}
+.note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--radius);background:var(--muted);font-size:13px;color:#3b4252}
+.note svg{flex:none;margin-top:2px}
+
+.rec{border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.rec-h{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--muted);border-bottom:1px solid var(--border)}
+.rec-h .src{font-size:12px;color:var(--muted-foreground)}
+.rec-h b{font-size:14.5px}
+.rec-h .badge{margin-left:auto}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;padding:12px 14px}
+.kv div{display:flex;flex-direction:column}
+.kv dt{font-size:11.5px;color:var(--muted-foreground);font-weight:500}
+.kv dd{margin:0;font-weight:600;font-size:13.5px;overflow-wrap:anywhere}
+.kv .wide{grid-column:1/-1}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--success-soft);color:var(--success);white-space:nowrap}
+.badge.n{background:var(--muted);color:var(--muted-foreground)}
+.avatar{width:44px;height:44px;border-radius:10px;background:#dfe2f6;color:var(--primary);display:grid;place-items:center;font-weight:700;flex:none}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--muted);border-radius:var(--radius);padding:4px;gap:4px}
+.seg button{border:0;background:transparent;border-radius:7px;min-height:40px;font-size:13px;font-weight:600;color:var(--muted-foreground);padding:4px 6px;line-height:1.2}
+.seg button[aria-pressed=true]{background:#fff;color:var(--foreground);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.drop{border:1.5px dashed #c4c9dc;border-radius:12px;padding:clamp(14px,2.4vh,22px);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;color:var(--muted-foreground);font-size:13.5px;background:#fbfbfe}
+.drop.over{border-color:var(--primary);background:var(--primary-soft)}
+.drop .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+
+.bands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.band{position:relative;display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;min-height:50px;cursor:pointer;font-weight:600;font-size:14px}
+.band input{accent-color:var(--primary);width:18px;height:18px;margin:0}
+.band:has(input:checked){border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+
+.rv{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:12px}
+.rv-row{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border)}
+.rv-row:last-child{border-bottom:0}
+.rv-row .t{flex:1}
+.rv-row b{display:block;font-size:14px}
+.rv-row span{font-size:12.5px;color:var(--muted-foreground)}
+
+.loading{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;color:var(--muted-foreground)}
+.spin{width:42px;height:42px;border-radius:50%;border:3px solid var(--primary-soft);border-top-color:var(--primary);animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.done-ic{width:72px;height:72px;border-radius:50%;background:var(--success-soft);display:grid;place-items:center;margin:4px auto 0}
+.center{text-align:center}
+
+/* simulated DigiLocker sheet */
+.dl-wrap{position:absolute;inset:0;background:rgba(15,18,40,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5;animation:fd .2s ease}
+@keyframes fd{from{opacity:0}}
+.dl{width:100%;max-width:400px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 20px 50px -12px rgba(0,0,0,.35);display:flex;flex-direction:column;max-height:100%}
+.dl-h{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#f3f6fb;border-bottom:1px solid var(--border)}
+.dl-h .lk{width:32px;height:32px;border-radius:8px;background:#1f3b73;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.dl-h small{display:block;color:var(--muted-foreground);font-size:11.5px}
+.dl-b{padding:18px 16px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.dl-b .btn{width:100%}
+.doc{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:13.5px}
+.doc input{accent-color:#1f3b73;width:18px;height:18px;margin:0}
+.doc small{display:block;color:var(--muted-foreground);font-size:12px}
+
+/* developer console */
+.console{background:var(--code-bg);color:var(--code-ink);display:flex;flex-direction:column;min-height:0;overflow:hidden;border-left:1px solid #1e2645}
+.body:not(.con-open) .console{visibility:hidden}
+.con-h{display:flex;align-items:center;gap:10px;padding:0 14px;height:52px;flex:none;border-bottom:1px solid #222a4a}
+.con-h b{font-size:14px;color:#fff}
+.con-h .env{font-size:11px;padding:2px 8px;border-radius:999px;background:#25305a;color:#aeb7e0;font-weight:500}
+.con-h .sp{flex:1}
+.con-h button{background:transparent;border:1px solid #2c3660;color:#c9cff0;border-radius:8px;height:34px;padding:0 10px;font-size:12.5px}
+.con-h button:hover{background:#1c2444}
+.con-list{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.con-empty{color:var(--code-muted);font-size:13px;padding:24px 8px;text-align:center;line-height:1.6}
+.ev{background:var(--code-panel);border:1px solid #222a4a;border-radius:10px;overflow:hidden}
+.ev summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;font-size:12.5px}
+.ev summary::-webkit-details-marker{display:none}
+.m{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;padding:2px 6px;border-radius:5px;background:#1f3d2f;color:#7ee2a8;flex:none}
+.m.cb{background:#3a2f17;color:#f5c66b}
+.m.in{background:#2a2f52;color:#a9b4ff}
+.ev .p{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:#e6e9f7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.ev .st{font-family:"JetBrains Mono",monospace;font-size:11px;color:#7ee2a8;flex:none}
+.ev .note2{padding:0 12px 8px;font-size:12px;color:var(--code-muted)}
+.ev .tabs{display:flex;gap:4px;padding:0 12px}
+.ev .tabs button{background:none;border:0;color:var(--code-muted);font-size:12px;padding:6px 8px;border-bottom:2px solid transparent;font-weight:500}
+.ev .tabs button[aria-pressed=true]{color:#fff;border-bottom-color:#7b83ff}
+.ev pre{margin:0;padding:10px 12px 12px;font:11.5px/1.55 "JetBrains Mono",ui-monospace,monospace;color:var(--code-ink);overflow:auto;max-height:280px;white-space:pre;border-top:1px solid #222a4a}
+.k{color:#a9b4ff}.s{color:#9fe3b8}.n{color:#f5c66b}.b{color:#ff9ab0}
+.con-f{flex:none;padding:10px 14px;border-top:1px solid #222a4a;font-size:11.5px;color:var(--code-muted)}
+.scrim{display:none}
+
+/* tablet: console becomes a drawer, rail stays */
+@media (max-width:1199px){
+  .body,.body.con-open{grid-template-columns:220px minmax(0,1fr)}
+  .console{position:absolute;top:0;right:0;bottom:0;width:min(440px,92vw);z-index:20;transform:translateX(100%);transition:transform .25s ease;visibility:visible!important}
+  .body.con-open .console{transform:none;box-shadow:-20px 0 40px rgba(0,0,0,.25)}
+  .body.con-open .scrim{display:block;position:absolute;inset:0;background:rgba(10,12,30,.35);z-index:15}
+}
+@media (max-width:899px){
+  .body,.body.con-open{grid-template-columns:minmax(0,1fr)}
+  .rail{display:none}
+  .prog{display:block}
+}
+@media (max-width:768px){ .top .ttl,.top .vr{display:none} }
+/* phone: full-screen app, console as bottom sheet */
+@media (max-width:640px){
+  .top{height:56px;padding:0 14px;gap:10px}
+  .top img{height:24px}
+  .chip{display:none}
+  .cbtn .lbl{display:none}
+  .cbtn{min-width:44px;padding:0 10px}
+  .main{padding:0}
+  .card{max-width:none;border:0;border-radius:0;box-shadow:none}
+  .console{top:auto;left:0;width:100%;height:78%;border-radius:16px 16px 0 0;transform:translateY(100%)}
+  .body.con-open .console{transform:none}
+  .grid2,.bands{grid-template-columns:minmax(0,1fr)}
+  .kv{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .actions .btn-primary{flex:1;min-width:0}
+  .seg button{font-size:12px}
+}
+@media (max-width:380px){ .kv{grid-template-columns:minmax(0,1fr)} .hero{flex-direction:column;align-items:flex-start} }
+@media (max-height:640px) and (min-width:641px){ .top{height:52px} .rail{padding-top:14px} }
+@media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="decentro-logo" viewBox="0 0 2749.7 538.2"><polygon fill="#000000" points="1589.5,315.2 1435.7,121.4 1435.2,120.9 1375.3,120.9 1375.3,417.6 1435.6,417.6 1435.6,223.3 1589.4,417.1 1589.9,417.6 1649.8,417.6 1649.8,120.9 1589.5,120.9 "/><rect fill="#096ef2" x="120.6" y="357.1" width="60.3" height="60.3"/><path fill="#000000" d="M250.5,120.8H120.7v176.3h60.1v-116h68c62.4,0,102.8,34.9,102.8,88.2s-40.4,88.2-102.8,88.2h-7.7v60.2h9.4 c96.3,0,162-59.4,162-148.4S346.7,120.8,250.5,120.8z"/><path fill="#000000" d="M2587,163.3c-27.1-27-64.6-41.8-105.7-41.8s-78.7,14.9-105.8,42s-42,64.7-42,105.8s14.9,78.7,42,105.8s64.6,42,105.8,42 s78.7-14.9,105.7-41.9s42-64.7,42-106S2614.1,190.4,2587,163.3z M2418.6,203.4c16-16.7,38.3-25.9,62.7-25.9s46.6,9.2,62.7,25.9 s25,40.1,25,65.8s-8.9,49.1-25,65.8s-38.3,25.9-62.7,25.9s-46.7-9.2-62.7-25.9s-25-40.1-25-65.8S2402.5,220.2,2418.6,203.4z"/><path fill="#000000" d="M953.8,126.9c2.3,0.6,4.5,1.3,6.7,2C958.3,128.1,956.1,127.5,953.8,126.9z M942.3,124.2c-2.2-0.4-4.5-0.8-6.8-1.1 C937.9,123.5,940.1,123.8,942.3,124.2z"/><path fill="#000000" d="M1021.8,368.7l1.1,1.2c-1.7,1.9-3.5,3.8-5.3,5.6c-24,24-56.5,38.5-92.3,41.4c-4.4,0.3-8.9,0.5-13.4,0.5 c-4.5,0-9-0.2-13.3-0.5c-4.5-0.4-8.9-0.9-13.3-1.6c-2.2-0.4-4.3-0.8-6.5-1.2l0,0c-2.1-0.4-4.3-0.9-6.4-1.5l0,0l-2.4-0.6 c-3.1-0.9-6.3-1.8-9.3-2.8l-2.3-0.8c-1.8-0.7-3.7-1.4-5.5-2.1c-1.2-0.5-2.4-1-3.6-1.5l0,0c-1.2-0.5-2.4-1.1-3.5-1.6l0,0 c-14.7-6.9-28.1-16.3-39.5-27.7c-27.1-27.1-42-64.8-42-105.9s15-78.8,42-105.9c15.8-15.7,35-27.4,56.2-34.3l2.1-0.7l0,0 c2.5-0.8,5-1.5,7.5-2.1c1.7-0.4,3.4-0.8,5.1-1.2l0,0c5.5-1.2,11.1-2.1,16.7-2.8c2.3-0.2,4.5-0.5,6.8-0.6c3.8-0.3,7.6-0.4,11.5-0.4 h2.9h1.6c0.9,0,1.7,0,2.6,0.1c0.6,0,1.3,0,1.9,0.1l2.1,0.1h0.4c2.1,0.2,4.2,0.3,6.3,0.6c1.1,0.1,2.1,0.2,3.2,0.4l2.7,0.4 c2.3,0.3,4.5,0.7,6.8,1.1c1.6,0.3,3.1,0.6,4.6,1s3.1,0.7,4.6,1.1l2.3,0.6c2.3,0.6,4.5,1.3,6.7,2c21.5,6.8,41,18.6,57,34.5 c2,2,3.9,4.1,5.8,6.2L987,205.1l-0.6,0.5L981,211c-2-2.6-4.1-5.1-6.4-7.5c-16.1-16.7-38.3-25.9-62.7-25.9 c-22.6,0-43.4,7.9-59.1,22.3l-0.5,0.5c-1,1-2.1,2-3.1,3c-16.1,16.8-25,40.2-25,65.9s8.9,49.2,25,65.9c0.9,0.9,1.8,1.9,2.8,2.8 c15.8,15,36.9,23.1,59.9,23.1c24.4,0,46.6-9.1,62.7-25.9c2.2-2.3,4.3-4.7,6.2-7.3l31.5,31.2l0.5,0.6L1021.8,368.7z"/><path fill="#000000" d="M806.1,375c11.5,11.5,24.9,20.8,39.5,27.7C830.9,395.9,817.5,386.5,806.1,375c-26.8-26.7-41.6-63.6-42.1-103.9 c0-0.5,0-0.9,0-1.4c0-0.6,0-1.3,0-1.9c0.3-40.6,15.3-77.6,42-104.4c15.8-15.7,35-27.4,56.2-34.3c-21.1,6.9-40.4,18.6-56.2,34.3 c-27.1,27.1-42,64.7-42,105.8S779,347.9,806.1,375z"/><path fill="#000000" d="M860.6,408.8c3.1,1,6.2,2,9.3,2.8C866.8,410.8,863.7,409.8,860.6,408.8z"/><path fill="#000000" d="M864.3,128.5c2.5-0.8,5-1.5,7.5-2.1C869.3,127.1,866.8,127.8,864.3,128.5z"/><path fill="#000000" d="M872.4,412.2c2.1,0.5,4.2,1,6.4,1.5C876.6,413.2,874.5,412.7,872.4,412.2z"/><path fill="#000000" d="M885.2,414.9c-2.2-0.4-4.3-0.8-6.5-1.2C880.9,414.1,883.1,414.5,885.2,414.9z"/><polygon fill="#000000" points="1710.1,180.9 1810.4,180.9 1810.4,416.9 1870.7,416.9 1870.7,180.9 1971,180.9 1971,120.6 1710.1,120.6 "/><path fill="#000000" d="M2273.1,226.9c0-61.2-49.3-106-114.6-106h-127.2v296.8h60.3V332h45.9c3.6,0,7.4,0,11.1-0.3l57.7,86h66.8l-64.2-97.3 C2250.3,304.1,2273.1,269.8,2273.1,226.9z M2091.6,181.1h64.3c57,0,57,38.2,57,45.7c0,7.9,0,44.8-57,44.8h-64.3L2091.6,181.1z"/><polygon fill="#000000" points="533,299.1 643.5,299.1 643.5,238.9 533,238.9 533,181.2 703.2,181.2 703.2,120.6 472.8,120.6 472.8,417.4 703.7,417.4 703.7,357.3 533,357.3 "/><polygon fill="#000000" points="1144.3,299.1 1254.8,299.1 1254.8,238.9 1144.3,238.9 1144.3,181.2 1314.5,181.2 1314.5,120.6 1084.1,120.6 1084.1,417.4 1315,417.4 1315,357.3 1144.3,357.3 "/></symbol></svg>
+<div class="app">
+  <header class="top">
+    <img src="data:image/svg+xml;base64,PHN2ZyBpZD0iTGF5ZXJfMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgdmVyc2lvbj0iMS4xIiB2aWV3Qm94PSIwIDAgODE2LjA4MSAyMjQiPgogIDwhLS0gR2VuZXJhdG9yOiBBZG9iZSBJbGx1c3RyYXRvciAyOS41LjEsIFNWRyBFeHBvcnQgUGx1Zy1JbiAuIFNWRyBWZXJzaW9uOiAyLjEuMCBCdWlsZCAxNDEpICAtLT4KICA8ZGVmcz4KICAgIDxzdHlsZT4KICAgICAgLnN0MCB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLnN0MSB7CiAgICAgICAgZmlsbDogIzJmMzI5MjsKICAgICAgfQoKICAgICAgLnN0MiB7CiAgICAgICAgZmlsbDogdXJsKCNsaW5lYXItZ3JhZGllbnQxKTsKICAgICAgfQoKICAgICAgLnN0MyB7CiAgICAgICAgZmlsbDogdXJsKCNsaW5lYXItZ3JhZGllbnQpOwogICAgICB9CgogICAgICAuc3Q0IHsKICAgICAgICBmaWxsOiAjNWE1YTVjOwogICAgICB9CgogICAgICAuc3Q1IHsKICAgICAgICBmaWxsOiAjMmUzMTkxOwogICAgICB9CgogICAgICAuc3Q2IHsKICAgICAgICBmaWxsOiAjYzVjN2M5OwogICAgICB9CgogICAgICAuc3Q3IHsKICAgICAgICBmaWxsOiAjZmVmZWZlOwogICAgICB9CgogICAgICAuc3Q4IHsKICAgICAgICBmaWxsOiAjZWMxYjJlOwogICAgICB9CgogICAgICAuc3Q5IHsKICAgICAgICBmaWxsOiAjNTk1YTVjOwogICAgICB9CgogICAgICAuc3QxMCB7CiAgICAgICAgZmlsbDogI2VjMWMyNDsKICAgICAgfQogICAgPC9zdHlsZT4KICAgIDxjbGlwUGF0aCBpZD0iY2xpcHBhdGgiPgogICAgICA8cGF0aCBjbGFzcz0ic3QwIiBkPSJNODYuMDE3LDIzLjMzYy00LjYyNC0xMi4zMzgtMTguMDAyLTEyLjY1OC0yNC4zLTEuNTQzLTEuMTI5LDEuOTkzLTEuOTAxLDMuOTA0LTIuMzE0LDYuMTcxLTEuMDI5LDUuNjQyLjM1MSwxMS4yMjksNC4yNDMsMTUuNDI4LDIuNjg4LDIuOSw1LjE4Nyw0LjA3LDkuMjU3LDMuODU3LDguNzYtLjQ1OSwxMy44NjgtOC45MDgsMTQuMjcxLTE2Ljk3MS4xNDUtMi44OTQtLjEyNy00LjE5Ni0xLjE1Ny02Ljk0M1oiLz4KICAgIDwvY2xpcFBhdGg+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoLTEiPgogICAgICA8cGF0aCBjbGFzcz0ic3QwIiBkPSJNNzMuNjc0LDE0LjQ1OGMtMi42NC4wMzItMy45NjEuNTY0LTYuMTcxLDEuOTI5LTIuMTkzLDEuMzU0LTMuMjIzLDIuNTE5LTQuNjI5LDQuNjI5LS4yNzQuNDEyLS41LjY0Ni0uNzcxLDEuMTU3LS41MTguOTc1LTEuNjM4LDMuMDI0LTEuNTYyLDQuMDU2LjA4NiwxLjE2Myw2Ljg0Nyw2LjIzNSwxMi42MDEuNDYzLDYuNzYzLTYuNzgzLjUzMi0xMi4yMzQuNTMyLTEyLjIzNFoiLz4KICAgIDwvY2xpcFBhdGg+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoLTIiPgogICAgICA8cGF0aCBjbGFzcz0ic3QwIiBkPSJNMTA0LjExNyw2NC4zNzljLS4zNDQsMi43NDEtMS40MzUsNy40MjMtMi4xNjUsMTAuMTczLTEuOTc2LDcuNDQ5LTYuMSwxNC4wMTMtOS4zODIsMjAuOTA0LTIuNjgxLTYuOTA4LTUuMjg0LTE0Ljc3OC04LjU0LTIxLjM1MS0xLjI4LTIuNTk1LTIuNzY3LTUuNjE5LTUuMzQ0LTcuMTkxLTIuMTgyLTEuMzMyLTYuMS0xLjYxNS04LjQ4LS43NzMtNy4yLDIuNTY5LTkuMzE0LDE0LjMyMy0xMC4wMjcsMjAuODM1LS4xMiwxLjA0OC0yLjk5LDM4LjMyLTMuMDE2LDM4LjI4NmwtLjA3NywxLjA1N2MtLjEwMy0uMTI5LS4zNjktMS4yMTEtLjkyOC0xLjEzNC0xLjk3Ni4yNzUtNC42MjIsMS4zNzUtNi42OTMsMS43OTYtNi41MywxLjMzMi0xNS4yNjgsMi4yMzQtMjEuODQxLDEuNjA3LTIuNDE0LS4yMzItMy40NzEtMS4wMzEtNC4zODItMy4zMzQtMi4wMTktNS4xMTItMS43Ny0xNC4wMzEtMS4yNTQtMTkuMzgzLjE5OC0xLjk5My4zMzUtMy4wNDIuNzczLTUuMDA5LjUxNS0yLjMxMSwxLjEwOC00LjM0OCwxLjkyNS02LjU1NiwxLjA1Ny0yLjgzNSwxLjk4NS00LjcyNiwzLjQ3MS03LjMyOSwxLjU4OS0yLjc5MiwyLjYzOC00LjEyNCw0LjYzMS02LjU2NCw2LjU2NC03Ljk5MSwxMS45MzQtMTEuOTE3LDIxLjIxMy0xNi41ODIsMi43OTItMS40LDQuNzUxLTIuMzQ2LDcuNzE2LTMuNDcxLDMuMDU5LTEuMTYsNS4zNjEtMS44MzksOC40ODktMi42OTgsMi42MTItLjcyMiw1LjAzNS0xLjQsNy43MTYtMS45MzMsNS44Ni0xLjE1MSwxMS45MjYtMi4wNjIsMTcuOTE0LTIuMzI4LDEuNDk1LS4wNjksNi41ODEtLjI3NSw3LjY0Ny4wMDkuMjc1LjA3Ny44NzYsMS4xNjguOTQ1LDEuNDYxLjMwMSwxLjM2Ni0uMTEyLDcuODYyLS4zMDksOS41MTFaIi8+CiAgICA8L2NsaXBQYXRoPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJsaW5lYXItZ3JhZGllbnQiIHgxPSIxNDYuMDIiIHkxPSI4Ny4xMzkiIHgyPSIyMzcuMTQ1IiB5Mj0iMTc4LjI2MyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNlYzFjMjQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuMTc4IiBzdG9wLWNvbG9yPSIjZDcxYTIxIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjU0MyIgc3RvcC1jb2xvcj0iI2EzMTYxYSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1YTEwMTEiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImxpbmVhci1ncmFkaWVudDEiIHgxPSI5MC44MTciIHkxPSIxMjQuMjEzIiB4Mj0iMTY4LjE1NyIgeTI9IjIwMS41NTMiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZWMxYzI0Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjE2NSIgc3RvcC1jb2xvcj0iI2RhMWEyMSIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii40OTUiIHN0b3AtY29sb3I9IiNhYjE2MWIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuOTU3IiBzdG9wLWNvbG9yPSIjNjExMDExIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzVhMTAxMSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxjbGlwUGF0aCBpZD0iY2xpcHBhdGgtMyI+CiAgICAgIDxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik0xNzYuMDM5LDE1LjJjLTEyLjUzMi0xNi4yMDMtMzIuNTQ4LTEwLjUzNy0zNi44LDguODYyLS43NjMsMy40NzktMS4wMzEsNi42NzEtLjYwNSwxMC4yMjksMS4wNjIsOC44NTIsNS42NzYsMTYuNTE3LDEzLjM4NCwyMC45NjgsNS4zMjMsMy4wNzQsOS41NzIsMy42NjUsMTUuNTIsMS40OCwxMi44MDEtNC43MDIsMTYuNTA5LTE5LjU5NywxMy40MDctMzEuNzU4LTEuMTE0LTQuMzY1LTIuMTE1LTYuMTczLTQuOTA2LTkuNzgxWiIvPgogICAgPC9jbGlwUGF0aD4KICAgIDxjbGlwUGF0aCBpZD0iY2xpcHBhdGgtNCI+CiAgICAgIDxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik0xNTMuNjM0LDcuNjg5Yy0zLjkwNywxLjI2LTUuNjI0LDIuNjU1LTguMjgxLDUuNjk3LTIuNjM2LDMuMDE4LTMuNjMxLDUuMjIxLTQuNzUsOC45OTktLjIxOC43MzgtLjQ0NiwxLjE4OS0uNjE1LDIuMDczLS4zMjIsMS42ODYtMS4wNDQsNS4yNDQtLjQ1OCw2Ljc0Mi42NjEsMS42ODksMTMuMDMxLDYuMTE4LDE4LjkyOS01LjA5Niw2LjkzMS0xMy4xNzktNC44MjYtMTguNDE1LTQuODI2LTE4LjQxNVoiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnPgogICAgPHBhdGggY2xhc3M9InN0MTAiIGQ9Ik0xNjYuMjQ2LDY3LjY4N2MtMTguODU5LTUuNzY1LTI4LjAxLDkuNjMxLTM0LjcxMSwyNC4yOThsLTEuOTE2LDIuNTUyYy0uMDE3LjAwOS0uMDI2LjAyNi0uMDQzLjAzNC04LjUwNiw3LjA0NS0xNi45LDE0LjQ2OS0yNS4xNTcsMjIuMjQ0LS41NS40NTUtMS41MjEsMS4yMi0yLjMyLDEuMzc1LS40MTIuMDk0LS43ODIuMDA5LTEuMDQtLjM2MS0zLjExOS03LjM2My01LjU5My0xNC45MzMtOC40ODktMjIuMzczbC0uMDQzLTEuNjY3Yy4wMzQtLjA1Mi4wNi0uMTEyLjA4Ni0uMTYzbC4wMDktLjAyNmM1LjQxMy05LjQ2OCw5LjA5OS0xOC42OTYsMTAuNzMxLTI5LjMxNi4yMjMtMS40NjkuOTAyLTkuNzk1LS4xOTgtMTAuMTk5LS40NTUtLjE3Mi0zLjc2My0uMDY5LTQuNTAyLS4wMTctNi4zMDYuNDgxLTEyLjE2NiwxLjIwMy0xOC41MTYsMi4wMTktLjM1Mi4wNTItLjcyMi4wMDktMS4wOTEtLjA1Mi0uMzc4LS4wNjktLjc1Ni0uMTgtMS4xMjYtLjMwOS0xLjg3MywxLjU3Mi01LjMzNiwyLjUtNy43MTYsMS45MzNsLS43MDUuOTk3LTYuNjI0LDIuMDk2LTEuMTYtLjM5NS0uNTQxLDEuMDMxLTYuMDQ5LDIuNzQxYy0uMzM1LS4zNjEtLjcwNS0uNDktMS4xMjYtLjMwMWwtLjgwOCwxLjI4Yy03LjMyLDMuNi0xMy44MjQsOC40NTQtMTguOTg4LDE0LjgwNGwtMS40MTguNDk4Yy0uMDE3LDEuMjcyLS42NzksMi41NDMtMi4wMDIsMy44MjMtLjY3LDEuNDk1LTEuNTQ3LDIuNDA2LTIuNjI5LDIuNzQxLjE4OSwxLjI2My0uMjMyLDIuNjIxLTEuMjgsNC4wNzMtLjQxMiwxLjU5OC0xLjE0MywyLjY4MS0yLjE5MSwzLjI1Ni4zMjYsMi4wMTEtLjI2Niw1LjA2MS0xLjkyNSw2LjU1Ni45MzcuODY4LjM5NSw0LjQ4NS0uNzczLDUuMDA5bC42OTYuODU5Yy0uMzI2LDQuNTU0LTEuMDQ4LDE3Ljg2MywyLjkzOCwyMC41NDMsNC4yNywyLjg3LDI0LjczNi0xLjA1NywzMC43MzMtMi44ODcuMDM0LDAsLjA2OS4wMDkuMTAzLjAxNy40MTIuMDY5LjY0NC4zNTIuNzA1Ljg1OXYuMDM0Yy4wMDkuMDk0LjA2Mi4xNTYuMDQ1LjI2N2wtLjA0NS4wOTRjMCwuMTk4LS4wMjYuNDEyLS4wNzcuNjYyLjA2LDE2LjI0Ny0uODMzLDMyLjU2My0zLjA4NSw0OC41OTYtMS41ODEuMjQ5LTMuNzU1LTEuNzI3LTQuOTU3LTIuODg3LTkuOTMyLTkuNTU0LTE4LjgwOC0xOS4zOTItMjQuMzU4LTMyLjIxMS0xMC42OC0yNi40NjMtMTAuMjkzLTUxLjA5NiwxMy4zMTctNzAuMTg3LDM0LjYtMjcuOTc1LDkxLjY5My0yMS4wNDIsMTI5Ljc4MS00LjI1My44OTQuODA4LS40NTUsMi42NzItMS41MzgsMi4zMTFaIi8+CiAgICA8cGF0aCBjbGFzcz0ic3Q2IiBkPSJNMjM5LjUzLDEzNy41YzE1LjA0Nyw0NS4yNTUtMTguNDA0LDczLjIzNC01OS42NTYsNzkuMzkyLTU2LjIxOCw4LjM5Mi0xMzMuMDA5LTIyLjE3MS0xNTUuMTg0LTc3LjA3OCw2LjM1MSwxMS45NDgsMTQuOTExLDIyLjUxNiwyNC44NjgsMzEuNjM4LDEuMzQ4LDEuMjM1LDMuMTAzLDIuMzMzLDQuNDQ2LDMuNDYxbDEuNzI4LjQzNGM1LjU1Myw0LjYxLDExLjUwNCw4LjY4NCwxNy43MTcsMTIuMzUxbC45OTgsMS40ODYsMS42NDQuMDYxYzMuNTM5LDIuMDI5LDcuMTgzLDMuODU0LDEwLjg3OSw1LjU3NmwuOTc3LDEuMzA2LDEuNDQxLjA5N2MxMC4yMjgsNC4yMjcsMjAuNjA1LDguMSwzMS4yODYsMTEuMDUxbDEuMjE1LjgwOSwxLjUwMy0uMTkzYzEwLjk3NCwxLjg2NiwyMi4wNDcsMy41OTIsMzMuMjExLDMuNzVsLjc3MS0uNDcxYy42NzQuMDczLjkyMS4zNzgsMS4xMzkuODgsMTMuMjQ2LS4yNjksMjUuODA3LTIuODQ5LDM4LjQzNC02LjM3NywyLjI2OC0uNjM0LDQuNTM4LTEuNDc1LDYuMzI3LTIuOTg5LDIwLjUzOS03LjgwOCwzNi43MDYtMjYuNTI1LDM3LjAwNy00OS4xOTVsLjc5My0xLjcxOWMtLjAxMy00Ljk3NC0uNjY1LTkuMzk2LTEuNTQzLTE0LjI3MVoiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDciIGQ9Ik0xNTcuMzc5LDIxMi4zMzFjLjMwOS0xMC4zNzktLjk0NS0yMy44MDgtMS41NDctMzQuMzMzLS43NjUtMTMuMTYzLTIuMDI4LTI2LjI2NS0zLjA4NS0zOS4zNDItLjU0MS02LjY3Ni0xLjA4My0xMy4zNjktMS41NDctMjAuMDU0LS4zMzUtNC44MzctLjExMi0xMS4wMDYtMS4xNTEtMTUuNjM3LS4wNzctLjM3OC4yNDEtMS4yODktLjU3Ni0uOTQ1LS45NjIuMzk1LTMuODc1LDcuNTA5LTQuNTExLDguOTg3LTIuNTk1LDYuMDQ5LTQuNjY1LDEyLjM1NS03LjI2LDE4LjM5NS0zLjU4Myw4LjMzNC0xMi4yNjksMjcuOTU4LTIwLjY4MSwzMS41ODQtMS4yNDYuNTQxLTIuNjM4Ljg2OC00LjAwNC44MTYuMTM3LTYuODMxLS4zMDktMjguMjc2LS4zMDktMjguMjc2LDAsMCwzLjA4NC00LjA5OCwzLjcwMy01LjE2NCw2LjY1LTExLjM1OSw5LjY3NC0yNC40NzgsMTUuMTIyLTM2LjM3OCw2LjcwMi0xNC42NjYsMTUuODUyLTMwLjA2MywzNC43MTEtMjQuMjk4LDExLjYzMywzLjU1NywxNi42OTQsMTYuNjA4LDE5LjI4OSwyNy4zODIsMi40OTIsMTAuMzk2LDQuMDIxLDIyLjUwMiw1Ljc4MiwzMy4xNzMuODg1LDUuMzk2LDEuODIxLDEwLjgwOSwyLjY5OCwxNi4yMDQuNzU2LDQuNjA1LDUuNTY4LDMzLjgwOSw2Ljk0Miw0Mi4wNC44NTksNS4xMjEsMS4zNDYsMTIuMjE5LDIuNTMyLDE3LjE4NWgwYy0xNS43MjksNy41LTI0LjM0OCw4LjY2LTQzLjc5OSw4LjU1MmwtMi4zMTEuMTA4WiIvPgogICAgPHBhdGggY2xhc3M9InN0NyIgZD0iTTEzMS41MzQsOTEuOTg0Yy01LjQ0NywxMS45LTguNDcyLDI1LjAyLTE1LjEyMiwzNi4zNzgtLjYxOSwxLjA2NS0zLjU2Niw0LjcwOC0zLjcwMyw1LjE2NC0uNDM4LDEuNDY5LS4wNiw1LjkyOC0uMDc3LDcuODI3LS4xODktLjAyNi0uMzY5LS4wNi0uNTE1LS4xNjMtLjUyNC0uMzUyLS40OTgtNi45MTYtLjEyOS03LjkwNWwzLjc2My01LjMxOGM1LjMwMS0xMC44MTcsOS45MDYtMjEuOTQ0LDEzLjgyNC0zMy4zOTcuMDI2LS4wNi4wNDMtLjEyOS4wNjktLjE4OWwxLjg5LTIuMzk3WiIvPgogICAgPHBhdGggY2xhc3M9InN0NyIgZD0iTTEzOC4xMzMsMTMwLjM0N2MtMi45MjEsNi42NDItNS45MzcsMTMuMzg2LTkuODI5LDE5LjU4MS0zLjI2NSw1LjIwNy04Ljg3NSwxMy43OS0xNS43OTIsMTIuMTkyLS4zNDQtNi4wOTItLjYwMS0xMi4yMzUtLjY1My0xOC4zNDQtLjAwOS0uNDA0LjEyLS43OTkuMjQ5LTEuMjExLjEzNy0uNDEyLjMxOC0uODE2LjUyNC0xLjIxMS0uMDc3LDYuODMxLjUyNCwxMy42MTguMzg3LDIwLjQ0OSwxLjM2Ni4wNTIsMi43NTgtLjI3NSw0LjAwNC0uODE2LDguNDEyLTMuNjI2LDE3LjA5OC0yMy4yNSwyMC42ODEtMzEuNTg0bC40My45NDVaIi8+CiAgICA8cGF0aCBjbGFzcz0ic3Q3IiBkPSJNMTUxLjIwMSwxMTguNjAybC0uODMzLTEuMDE0Yy4wMTctNC43NjgtLjMzNS05LjQ4NS0xLjA0OC0xNC4xNjgtMy43ODksOC4wMzMtNy4zNDYsMTYuMzg1LTEwLjY2MywyNS4wNDVsLS45NTQuOTM2YzIuNTk1LTYuMDQsNC42NjUtMTIuMzQ3LDcuMjYtMTguMzk1LjYzNi0xLjQ3OCwzLjU0OC04LjU5Miw0LjUxMS04Ljk4Ny44MTYtLjM0NC40OTguNTY3LjU3Ni45NDUsMS4wNCw0LjYzMS44MTYsMTAuOCwxLjE1MSwxNS42MzdaIi8+CiAgICA8cGF0aCBjbGFzcz0ic3Q3IiBkPSJNMTUyLjc0OCwxMzguNjU2Yy0xLjY1OC02LjUzOC0yLjItMTMuMzM1LTEuNTQ3LTIwLjA1NC40NjQsNi42ODUsMS4wMDUsMTMuMzc4LDEuNTQ3LDIwLjA1NFoiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDciIGQ9Ik0xNTUuODMyLDE3Ny45OThjLS40ODEtMS43MS0uOTQ1LTMuNDM3LTEuMS01LjIwNy0uODQyLTkuNTk3LTEuNjI0LTE5LjIyOS0yLjMyLTI4LjgzNC0uMDY5LS44NzYtLjAyNi0xLjc1My4wMzQtMi42MzguMDYtLjg5NC4xNzItMS43NzguMzAxLTIuNjYzLDEuMDU3LDEzLjA3NywyLjMyLDI2LjE4LDMuMDg1LDM5LjM0MloiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDciIGQ9Ik0xNTcuMzcsMjExLjE3MWwtLjQ5LTEuMDIyYy0uNTMzLTEwLjM3LTEuMDMxLTIwLjczMi0xLjUwNC0zMS4wOTRsLjQ1NS0xLjA1N2MuNjAxLDEwLjUyNSwxLjg0NywyMi43OTQsMS41MzgsMzMuMTczWiIvPgogICAgPHBhdGggY2xhc3M9InN0NyIgZD0iTTIwMy43NDksMjAxLjI2NWMuMDE3LjUxNS0uMjIzLjk4OC0uNDczLDEuNDE4LTEuMTg2LTQuOTY2LTEuNDYxLTExLjA3NS0yLjMyLTE2LjE5Ni4yMjMuMTcyLjQzOC4zNTIuNjEuNTY3LjQ1NS41NTgsMi4xMzEsMTIuNDg0LDIuMTgyLDE0LjIxMVoiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDciIGQ9Ik0xMDkuMDI2LDE2MS45MDFzLTcuNDA4LTExLjc3NS03LjU4LTEyLjA1OGMtNC4yOTYtNy4xNDgtOC4wODUtMTUuMDEtMTEuMTg3LTIyLjc2bC0xLjEzNC0uNzczLTYuNjg1LTIwLjM4OWMtMy43NzItOS44ODktMy45ODctOS4wNjUtNC40OTQsMS40NTJsLS42OTYsMjguNTE3Yy0uMTI5Ljk3MS0uNDIxLDEuODk5LS44NzYsMi43NjctLjUwNywxMS41NzMtMS4xNzcsMjMuMTA0LTEuNTQ3LDM0LjcxMS0uMTYzLDUuMjU4LS42MzYsMTAuNTI1LS4zNzgsMTUuODE4LTcuNzg0LTQuNTYyLTEzLjU3NS04LjQ5Ny0yMC40NDktMTQuMjcxLDIuMjUxLTE2LjAzMywzLjE0NS0zMi4zNDksMy4wODUtNDguNTk2LjAxNS0uMjQuMDczLS44OS4wNjQtLjk4NGwuMDEzLS4wNzNjLjUxNi02LjcwMiwxLjYxNS0xMy43NjQsMS40NjktMjAuNTQzLjY1My0xLjU0Ny40NjQtNC4wMjEuMzg3LTUuNzkxLjE5Ny0xLjY4My4zNzgtMy40MjguMzg3LTUuMDA5bC4zODctMy44NThjLjA1Mi0xLjIzNy4yNjYtMi4wMzYuMzg3LTMuMDg1LjcxMy02LjUxMywyLjgyNy0xOC4yNjYsMTAuMDI3LTIwLjgzNSwyLjM4LS44NDIsNi4yOTgtLjU1OCw4LjQ4Ljc3MywyLjU3OCwxLjU3Miw0LjA2NCw0LjU5Nyw1LjM0NCw3LjE5MSwzLjI1Niw2LjU3Myw1Ljg2LDE0LjQ0Myw4LjU0LDIxLjM1MSwyLjg5NSw3LjQ0MSw1LjM3LDE1LjAxLDguNDg5LDIyLjM3MywxLjU1NSwzLjY2LDcuNjMsMTYuNDc5LDcuNjMsMTYuNDc5LDAsMCwuMzU0LDIzLjc0My4zMzcsMjcuNTkzWiIvPgogICAgPHBhdGggY2xhc3M9InN0NyIgZD0iTTU3LjA4NSwxMjYuMzE4Yy4wNiwxNi4yNDctLjgzMywzMi41NjMtMy4wODUsNDguNTk2LjUyNC04LjI5MSwxLjAwNS0xNi41ODIsMS41NDctMjQuODc0LjUxNi03LjkwNSwxLjAxNC0xNS44MjYsMS41MzgtMjMuNzIyWiIvPgogICAgPHBhdGggY2xhc3M9InN0NyIgZD0iTTU4LjYzMiwxMDQuNzE4Yy4xNDYsNi43NzktLjk1NCwxMy44NDItMS40NjksMjAuNTQzdi4wMzRjLjAwOS4wOTQuMDE3LjE5OCwwLC4zMDktLjAwOS0uMDI2LS4wMDktLjA1Mi0uMDE3LS4wODYtLjAwOS0uMDQzLS4wMTctLjA4Ni0uMDI2LS4xMjktLjAwOS0uMDUyLS4wMjYtLjA5NC0uMDUyLS4xMjl2LS4wMDljLS4xMTItLjI4NC0uMzI2LS41MzMtLjYxOS0uNzY1LDAtLjAyNi4wMDktLjA2LjAwOS0uMDg2LjY5Ni01Ljk1NCwxLjE2LTExLjkxNywxLjQwOS0xNy45MDZsLjc2NS0xLjc3OVoiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDciIGQ9Ik01OC42MzIsMTA0LjcxOGwuMjA2LTIuNDIzYy0uNzczLS40NTUtLjkyOC0zLjA2Ny4xOC0zLjM2OC4wNzcsMS43Ny4yNjYsNC4yNDQtLjM4Nyw1Ljc5MVoiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDciIGQ9Ik01OS4wMTksOTguOTI3bC4xNDYtMi41MDljLS41MDctLjgyNS0xLjA0OC0yLjE0OC4yNDEtMi41LS4wMDksMS41ODEuMzI2LDMuNzI5LS4zODcsNS4wMDlaIi8+CiAgICA8cGF0aCBjbGFzcz0ic3Q3IiBkPSJNNjAuMTc4LDg2Ljk3NWMtLjEyLDEuMDQ4LS4zMzUsMS44NDctLjM4NywzLjA4NS0xLjM0OS0uNTA3LS41MDctMi42NDYuMzg3LTMuMDg1WiIvPgogICAgPHBhdGggY2xhc3M9InN0NyIgZD0iTTcwLjIwNSw2Ni4xNGMtNy4yLDIuNTY5LTkuMzE0LDE0LjMyMy0xMC4wMjcsMjAuODM1bC0uNjk2LS43MjJjLjc2NS01LjUyNSwxLjgzLTExLjg5MSw1LjE0Ny0xNi41MzEsMS4xMTctMS41NzIsMy42NzctNC42NDgsNS41NzYtMy41ODNaIi8+CiAgICA8cGF0aCBjbGFzcz0ic3Q3IiBkPSJNNzguNjg1LDY2LjkxM2MtMi4xODItMS4zMzItNi4xLTEuNjE1LTguNDgtLjc3My4wODYtLjg4NS44MjUtMS4yOTcsMi4xOTEtMS4yMTEsMS43MS0uMTg5LDYuMjEyLDAsNi4yODksMS45ODVaIi8+CiAgICA8cGF0aCBjbGFzcz0ic3Q3IiBkPSJNNzUuMTU0LDE4Ny4zMDNjLS4wNTIuNjc5LS4zNjksMS4yOTctLjcwNSwxLjg4Mi0uMjU4LTUuMjkzLjIxNS0xMC41NTkuMzc4LTE1LjgxOC4xODkuMzA5LjM2MS42MTkuNDgxLjk1NC41NDEsMS40NDMuMDM0LDEwLjYwMi0uMTU1LDEyLjk4MloiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDciIGQ9Ik03NC44MjgsMTczLjM2N2MuMzY5LTExLjYwOCwxLjA0LTIzLjEzOCwxLjU0Ny0zNC43MTEuNzEzLDExLjUyMi4wNiwyMy4yODQtMS41NDcsMzQuNzExWiIvPgogICAgPHBhdGggY2xhc3M9InN0NyIgZD0iTTkyLjYyMSw5My40MzZ2LjE2M2wtLjAwOS4wMjYtLjA0MywxLjgzYy0yLjY4MS02LjkwOC01LjI4NC0xNC43NzgtOC41NC0yMS4zNTEtMS4yOC0yLjU5NS0yLjc2Ny01LjYxOS01LjM0NC03LjE5MSwxLjc3LS43MTMsMy42LDIuMzcxLDQuNDU5LDMuODMyLDMuNzI5LDYuMzkyLDcuMiwxNS41MzQsOS40NzcsMjIuNjkxWiIvPgogICAgPHBhdGggY2xhc3M9InN0NyIgZD0iTTEwMS40NDUsMTQ5Ljg0MmMtLjM3OC0uMjQ5LS43NTYtLjUxNS0xLjA4My0uODE2LS4zMzUtLjMwOS0uNjUzLS42MDEtLjg1OS0uOTYyLTMuMzY4LTUuOTcxLTYuMzQxLTEyLjAzNy05LjAwNC0xOC4zNTItLjE2My0uMzg3LS4yMDYtLjgxNi0uMjQxLTEuMjYzLS4wNDMtLjQ1NS0uMDI2LS45MTEsMC0xLjM2NiwzLjEwMiw3Ljc1LDYuODkxLDE1LjYxMSwxMS4xODcsMjIuNzZaIi8+CiAgICA8cGF0aCBjbGFzcz0ic3Q3IiBkPSJNMTA4LjY4OCwxNjAuMDMyYy0uMDI2LjEwMy0uNzczLjA1Mi0xLjEyNi4wMTctLjU2Ny0uMDY5LTYuNjY3LTguNjk1LTYuNjI0LTkuMjYybC41MDctLjk0NWMuMTcyLjI4NC4xNjMuOTAyLjUwNywxLjIxMWw2LjQzNSw4LjgxNWMuMDE3LTMuODQ5LS4wMTctNy43MTYsMC0xMS41NzMuOTExLDMuODE1LDEuMjIsNy45MTMuMzAxLDExLjczN1oiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDciIGQ9Ik0xMDguNzc0LDE0My42NzN2LS4zODdjLjM0NC4wNjkuMzI2LjE5OCwwLC4zODdaIi8+CiAgICA8cGF0aCBjbGFzcz0ic3Q3IiBkPSJNMTA4Ljc3NCwxNDMuMjg3Yy0uMDUyLTIuMzIuMjg0LTcuMTY2LS4wODYtOC45NzktLjU2Ny0yLjc2Ny02LjA3NC0xMi44MTktNy42My0xNi40NzlsLjg3Ni4wNzdjLjA1Mi4wOTUuMTAzLjE4LjE2My4yODQsMi40MTQsNC4zMyw3LjEwNiwxMy4zLDcuNTE4LDE3Ljc0Mi4xOCwxLjk4NS4zNTIsNS45MzctLjg0Miw3LjM1NVoiLz4KICAgIDxnPgogICAgICA8cGF0aCBjbGFzcz0ic3QzIiBkPSJNMjQxLjA3MiwxNTEuNzc2Yy4wNiwyNC41MTMtMTUuODgsNDIuNjA4LTM3LjU4Myw1MS44OTYsMCwwLS4yMDQtLjkzNy0uMjEyLS45ODktMS4xODYtNC45NjYtMS40NjEtMTEuMDc1LTIuMzItMTYuMTk2LTEuMzc1LTguMjMxLTYuMTg2LTM3LjQzNS02Ljk0Mi00Mi4wNC0uODc2LTUuMzk2LTEuODEzLTEwLjgwOS0yLjY5OC0xNi4yMDQtMS43NjEtMTAuNjcxLTMuMjkxLTIyLjc3Ny01Ljc4Mi0zMy4xNzNsLjAwOS0uNjE5Yy0uMDQzLjE4LS4wNDMuMzc4LS4wMDkuNjE5LTIuNTk1LTEwLjc3NC03LjY1NS0yMy44MjUtMTkuMjg5LTI3LjM4MmwxLjUzOC0yLjMxMWMxMS41NTYsNS4wODYsMjAuNjg5LDEwLjIzMywzMC44NjIsMTcuNzQyLDguMjY1LDYuMSwxNC44OSwxMS44NCwyMS42LDE5LjY2NywyLjc0OSwzLjIxMyw1LjM4Nyw2LjQ3OCw3LjcxNiwxMC4wMjcsMi4zNDYsMy41ODMsNC4zMjIsNy40MjMsNi4xNjksMTEuMTg3LDIuMzM3LDQuNzY4LDMuNzIsOC40NTQsNS4zOTYsMTMuNTA2LDEuMzQsNC40NTksMS41NDcsMTQuMjcxLDEuNTQ3LDE0LjI3MVoiLz4KICAgICAgPHBhdGggY2xhc3M9InN0MiIgZD0iTTE1Ny4zNywyMTEuMTcxYy0uMDA5LjM4Ny4wMTcuNzczLjAwOSwxLjE2LTExLjk1MS0uMDM0LTIzLjg3Ny0xLjYxNS0zNS40OTMtNC4yNDQtMTIuMDYzLTIuNzMyLTIyLjg3Mi02LjgzMS0zMy45MzgtMTEuOTYtNC44NjMtMi4yNTEtOC44MTUtNC4xOTMtMTMuNDk4LTYuOTQyLS4yNTgtNS4yOTMuMjE1LTEwLjU1OS4zNzgtMTUuODE4LjM2OS0xMS42MDgsMS4wNC0yMy4xMzgsMS41NDctMzQuNzExLDMuNjk1LTMuNjE3LDcuOTM5LTcuNDg0LDEyLjAwMy0xMS4wMDYuMjE1LS4xOTguNTI0LS4yOTIuODU5LS4zODcuMzI2LS4xMDMuNjctLjE0NiwxLjAyMi0uMTgsMy4xMDIsNy43NSw2Ljg5MSwxNS42MTEsMTEuMTg3LDIyLjc2LjE3Mi4yODQsNi45NDIsMTAuMDI3LDYuOTQyLDEwLjAyNy4wMTctMy44NDkuMzAxLTI1LjU2MS4zMDEtMjUuNTYxLDAsMC02LjA3NC0xMi44MTktNy42My0xNi40NzksMS4xMTctLjM2MSwyLjM3MS0xLjIwMywzLjI4Mi0xLjkyNSw1Ljk1NC00LjczNCwxMS45NDMtMTEuMzMzLDE3LjkzMS0xNi40MDJsOS4yNjItNy41MThjLTUuNDQ3LDExLjktOC40NzIsMjUuMDItMTUuMTIyLDM2LjM3OC0uNjE5LDEuMDY1LTMuNzAzLDUuMTY0LTMuNzAzLDUuMTY0LDAsMCwuNDQ3LDIxLjQ0NS4zMDksMjguMjc2LDEuMzY2LjA1MiwyLjc1OC0uMjc1LDQuMDA0LS44MTYsOC40MTItMy42MjYsMTcuMDk4LTIzLjI1LDIwLjY4MS0zMS41ODQsMi41OTUtNi4wNCw0LjY2NS0xMi4zNDcsNy4yNi0xOC4zOTUuNjM2LTEuNDc4LDMuNTQ4LTguNTkyLDQuNTExLTguOTg3LjgxNi0uMzQ0LjQ5OC41NjcuNTc2Ljk0NSwxLjA0LDQuNjMxLjgxNiwxMC44LDEuMTUxLDE1LjYzNy40NjQsNi42ODUsMS4wMDUsMTMuMzc4LDEuNTQ3LDIwLjA1NCwxLjA1NywxMy4wNzcsMi4zMiwyNi4xOCwzLjA4NSwzOS4zNDIuNjAxLDEwLjUyNSwxLjg0NywyMi43OTQsMS41MzgsMzMuMTczWiIvPgogICAgPC9nPgogICAgPHBhdGggY2xhc3M9InN0OCIgZD0iTTkwLjI2LDEyNy4wODZjLTQuMjAyLDMuMzcyLTcuOTYzLDcuNDI2LTEyLjEzNSwxMC44MTUtLjU3My40NjYtLjg3My45MDQtMS43NS43NTYuNTI2LTEyLjAzLjIyNi0yNS4wMzgsMS4xNDMtMzYuODQ5LjE3LTIuMTkzLjk0MS02LjEyOCwyLjkwMy0yLjQ5LDMuODE2LDcuMDc1LDYuNjEyLDE5LjcxNiw5LjgzOSwyNy43NjhaIi8+CiAgPC9nPgogIDxnPgogICAgPHBhdGggY2xhc3M9InN0NSIgZD0iTTYyOC45NjUsMTU3LjMzaC0yMS4wOTl2LTQzLjMyMWMwLS43NDItLjg5My0zLjcwNy0xLjI2NC00LjU3Mi0yLjQ4My01Ljc4My0xMS4zMTItNi4xMjktMTUuMTMxLTEuNDk5LS45NzUsMS4xODEtMi45MDgsNS42MjQtMi45MDgsNi45Njh2NDIuNDIzaC0xOS4zMDR2LTQxLjUyNWMwLS44OTctLjcxMS00LjIxNi0xLjAyNC01LjI2MS0yLjUzOS04LjQ4NC0xNC44NTEtNy40NzQtMTcuNjAyLDEuMDAxLS4yMzkuNzM2LTEuMTI3LDQuNjI5LTEuMTI3LDUuMTU4djQwLjYyOGgtMjEuMDk5di02Ny43ODdoMjAuNjV2OC45NzhjMi44NzctMy42NTUsNS40MzEtNi45MDMsOS44ODUtOC43NDUsMTAuMjE1LTQuMjIzLDIzLjg0LTEuODk5LDI4Ljk0Nyw4LjczNiw3LjEwMi0xMy4xODUsMzAuNzc3LTE0Ljc4MiwzOC4xNzMtMS4zNTMuODYxLDEuNTYzLDIuOTAzLDcuMjI1LDIuOTAzLDguNzY5djUxLjQwMloiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDUiIGQ9Ik03NzAuMzc2LDg5LjU0MmgxMC43NzR2MTMuNDY4aC0xMC43NzR2MzUuMjRjMCwuMjI2LDEuMzA1LDIuOTkzLDEuNTg5LDMuMzQ5LDEuOTk2LDIuNDk4LDYuMzQ3LDEuNjk3LDkuMTg1LDEuODEzdjEzLjY5MmMwLDEuNDYyLTEzLjc0MywyLjEzNS0xNS40ODIsMi4wMTUtMTUuNzkxLTEuMDkzLTE2LjY4Ni0xMi4wMzItMTcuMzA4LTI1LjM0LS40NzMtMTAuMTE5LjM4OS0yMC42MTguMDIxLTMwLjc3MmwtNC40OTIuMDAydjYuNzM0aC0xMC4xMDFjLS44MzMsMC01LjE4MywyLjIwMS02LjA3MSwyLjkwOC00LjMxOCwzLjQzNC00LjY4OCwxMC4wODgtNC45NDYsMTUuMjU1LS40ODMsOS42NTcuMzk4LDE5LjcyNi4wMTgsMjkuNDIzaC0yMS41NDh2LTY3Ljc4N2gyMS4wOTl2MTAuNzc0YzMuMTE4LTQuNTA3LDUuOTI1LTguMzkxLDExLjIzMi0xMC41NDEsMy4zMzktMS4zNTMsNi43ODEtMS42MTgsMTAuMzE1LTIuMDMyLS43MDEsMy4wMDIsMi4yODEsMS40NjgsNC40OTEsMS43OTl2LTE5LjMwNGgyMS4zMjRjLjA0OCwwLC42NzMuNjI2LjY3My42NzN2MTguNjNaIi8+CiAgICA8cGF0aCBjbGFzcz0ic3Q1IiBkPSJNMzUzLjc3NSwxNTcuMzNoLTIxLjk5N2wuMDE4LTQxLjU0NGMtLjcyNS01LjIzNi0uNzk4LTkuOTcyLTcuMDkyLTEwLjg2Mi01LjY1NS0uOC05Ljg3MiwxLjU1My0xMS42NTYsNi45NjQtLjIyOC42OTMtMS4wMjMsMy44ODYtMS4wMjMsNC4zNjR2NDEuMDc2aC0yMS41NDh2LTY3Ljc4N2gyMS4wOTl2OC45NzhsNC45MzItNS42MTdjNi43MS01LjY0NSwxNy42OTMtNi4zNDcsMjUuNzExLTMuMjUzLDkuNDE4LDMuNjM0LDExLjA1OCwxMy4wNjMsMTEuNTUxLDIyLjExOC44MTMsMTQuOTMzLS41OTgsMzAuNTYuMDA1LDQ1LjU2MVoiLz4KICAgIDxyZWN0IGNsYXNzPSJzdDUiIHg9IjI2MS4yOTciIHk9Ijg5LjU0MiIgd2lkdGg9IjIxLjU0OCIgaGVpZ2h0PSI2Ny43ODciLz4KICAgIDxyZWN0IGNsYXNzPSJzdDUiIHg9IjQzNC4xMzIiIHk9Ijg5LjU0MiIgd2lkdGg9IjIxLjA5OSIgaGVpZ2h0PSI2Ny43ODciLz4KICAgIDxyZWN0IGNsYXNzPSJzdDEiIHg9IjI2MS4yOTciIHk9IjY1Ljc0OSIgd2lkdGg9IjIxLjU0OCIgaGVpZ2h0PSIxNy41MDgiLz4KICAgIDxyZWN0IGNsYXNzPSJzdDUiIHg9IjQzNC4xMzIiIHk9IjY1Ljc0OSIgd2lkdGg9IjIxLjA5OSIgaGVpZ2h0PSIxNy41MDgiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDUiIGQ9Ik00MDQuOTUyLDY1Ljc0OXYzMS44NzRjLTQuMjk5LTUuMTA5LTkuNDU0LTkuMTk4LTE2LjM4OS05Ljg3Mi0zOS4yNjQtMy44Mi00MS4xNiw2NS4yMjQtOC44NTksNzEuMjU5LDEwLjI4NiwxLjkyMiwxOC41OC0xLjUzOSwyNC43OTktOS43NnY4LjA4MWgyMS45OTd2LTkxLjU4aC0yMS41NDhaTTM5Ny4xODYsMTQwLjgwOWMtMjAuNzgsOC4xNzItMjMuOTM5LTM0LjQ2Ni01Ljc5LTM1Ljg5MSwxNy40NjgtMS4zNzIsMTcuMjA1LDMxLjQwMiw1Ljc5LDM1Ljg5MVoiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDUiIGQ9Ik02OTUuNzU4LDE1My4xNTljLTIuNjExLTQuNzIzLS45NDUtMjkuMjM5LTEuMjMyLTM2LjQ3NS0uMzY2LTkuMjEtLjU3NS0xOC42NjEtOS4wMzYtMjQuMTg0LTEwLjE0My02LjYyMS0zMi4xNTgtNi4xNzUtNDEuODU4LDEuMTYtNS4xNDQsMy44OS04LjU3LDEwLjU1NS04LjgzMSwxNi45ODJoMTkuNzUzYy41NjgtMTAuMzY1LDIyLjUyNC0xMC40LDE5LjA0Ni44ODUtLjU4NCwxLjg5NC0zLjg0LDIuODUtNS41OCwzLjM3OC0xMS4wNDIsMy4zNTEtMjcuMzE1LDIuMjMxLTMzLjE2MywxNC40MjMtNS44NSwxMi4xOTYtLjI4NSwyOC4zODUsMTQuMjExLDMwLjEyMSw5LjgyMywxLjE3NywxNy45MTctMS43MTcsMjUuMDE5LTguNC40NTQtLjE0NCwxLjMxMiw1LjU2OCwxLjExNyw2LjI4aDIyLjQ0NmMuNzM2LTIuOTQzLS45NDQtMi40NTYtMS44OTItNC4xNzFaTTY3My44NTcsMTM1LjEwOGMwLC41MDEtMS4zMjMsMy45MzQtMS43MDMsNC41ODItNC4yOSw3LjMyOS0xOC43MTIsOC4wNi0xOC45ODUtMi4zMzctLjExNC00LjM0OSwyLjc1MS02LjI2Myw2LjQxOS03LjUzNWwxNC4yNjgtMy45MTN2OS4yMDNaIi8+CiAgICA8cGF0aCBjbGFzcz0ic3Q1IiBkPSJNNTIzLjA4OSwxNTMuNDQ0Yy00LjUyLTguMjE1LS4zNjktMzYuMjUzLTIuNDI3LTQ3Ljg1Mi0yLjk0NC0xNi41ODctMjAuODYtMTkuMTk4LTM1LjA3Mi0xNy4zNC0xMy40MDQsMS43NTItMjIuMjQxLDguNTIyLTI0LjA3MywyMi4zOWgyMC4yMDJjLjE3NCwwLC4yMTEtMi4wNjEuOTczLTMuMjkyLDMuNTI5LTUuNzA2LDE3LjEwNS02LjEwMSwxNy44OTEuMzYzLjU5OCw0LjkxNC0xLjA5OSw1Ljc5OS01LjM5Miw3LjE5OC0xMi40ODYsNC4wNjctMzAuOTk4LDEuNzYzLTM0LjgxMywxOC42MDktNi4xMTIsMjYuOTkxLDI1LjMwNywzNC4wMTMsNDAuODcyLDE3LjA3OWwxLjEyLDYuNzMyaDIyLjQ0NmMuNjA2LTIuMTY1LTEuMDExLTIuNTg3LTEuNzI2LTMuODg2Wk01MDAuNTczLDEzNi40NTVjMCwxLjAwOS0yLjQ2NSw0Ljc5Mi0zLjM2OSw1LjYwOS00LjU1Miw0LjExMi0xNC43OTgsNC44OTEtMTYuNjIxLTIuMjI5LTMuMDM0LTExLjg1MiwxMy4yMTEtMTAuMzMxLDE5Ljk5LTEzLjkyOXYxMC41NVoiLz4KICAgIDxwYXRoIGNsYXNzPSJzdDkiIGQ9Ik03OTMuNzI0LDY1LjA3MWMtMTEuMTcyLTkuMzk2LTI0Ljk1NSw3LjAxNS0xNS41NjMsMTcuMTM1LDEwLjk1OSwxMS44MDcsMjguMDk4LTYuNTkzLDE1LjU2My0xNy4xMzVaTTc4Ni43NjIsODQuMTkyYy0xMi41OTkuMzEzLTEzLjMzNi0xOS44MzItLjMyNy0yMC4xMTMsMTIuNjY2LS4yNzQsMTMuMDAxLDE5Ljc5OC4zMjcsMjAuMTEzWiIvPgogICAgPHBhdGggY2xhc3M9InN0NCIgZD0iTTc4OC43ODQsNzQuNTAxYzIuNDQ5LS41MiwzLjc0NC0zLjUzNiwxLjgyLTUuNDExLTEuMjU0LTEuMjIzLTYuMjE5LS45NTQtOC4xMDctLjY0NnYxMS4yMjNsMS4zNDUuMDAydi00Ljk0MmMxLjQ0OC0uMDMxLDIuMzcxLS4yNzYsMy42MjIuNjQ2LDIuMDc1LDEuNTI5LDEuNzUyLDUuMTU3LDQuOTA5LDQuMjg5bC0zLjU4OS01LjE2MVpNNzgzLjg0MSw3My4zODNsLjQyMi0zLjg0NWM3Ljc4Ni0xLjMxMiw3LjE1LDUuMTI4LS40MjIsMy44NDVaIi8+CiAgPC9nPgo8L3N2Zz4=" alt="IndiaMART" width="109" height="30">
+    <span class="vr"></span>
+    <span class="ttl">Seller payments onboarding</span>
+    <span class="sp"></span>
+    <span class="chip">Demo with mock data</span>
+    <button class="btn btn-outline btn-sm cbtn" id="conBtn" aria-expanded="false" aria-controls="console" aria-label="Developer console">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg>
+      <span class="lbl">Developer console</span>
+    </button>
+  </header>
+
+  <div class="body" id="body">
+    <nav class="rail" aria-label="Onboarding steps">
+      <h2>Get verified to receive payments</h2>
+      <div id="railSteps"></div>
+      <div class="foot">Most sellers finish in about 3 minutes. Your progress is saved at every step.</div>
+    </nav>
+
+    <main class="main">
+      <section class="card" id="card" aria-live="polite">
+        <div class="prog" id="prog"></div>
+        <div class="stage" id="stage"></div>
+        <div class="actions" id="actions"></div>
+        <div class="pb" id="pb">Powered by <svg width="82" height="16" viewBox="0 0 2749.7 538.2" role="img" aria-label="Decentro"><use href="#decentro-logo"/></svg></div>
+      </section>
+    </main>
+
+    <div class="scrim" id="scrim"></div>
+    <aside class="console" id="console" aria-label="Developer console">
+      <div class="con-h">
+        <b>Developer console</b><span class="env">Sandbox · mock</span><span class="sp"></span>
+        <button id="conReset" type="button">Restart demo</button>
+        <button id="conClose" type="button" aria-label="Close developer console">Close</button>
+      </div>
+      <div class="con-list" id="conList"></div>
+      <div class="con-f">Endpoint paths follow Decentro's public docs and are indicative. Confirm against the API reference before build.</div>
+    </aside>
+  </div>
+</div>
+
+<script>
+{
+/* ---------- mock seller (fictional) ---------- */
+const S = {
+  name:'POOJA MALHOTRA', first:'Pooja', mobile:'98765 43210', mobileMask:'+91 98XXX XX210',
+  pan:'ABCPM1234F', ckyc:'XXXXXXXXXX8124', dob:'14 Aug 1988',
+  addr:'Plot 42, Industrial Area B, Ludhiana, Punjab 141003',
+  aadhaar:'XXXX XXXX 4821', udyam:'UDYAM-PB-08-0012345', biz:'Malhotra Industrial Supplies',
+  gstin:'03ABCPM1234F1Z5', fy:'FY 2025-26'
+};
+const STEPS = [
+  {id:'ckyc', label:'Identity (CKYC)'},
+  {id:'dl', label:'Aadhaar and Udyam'},
+  {id:'biz', label:'Business proof'},
+  {id:'turn', label:'Annual turnover'},
+  {id:'rev', label:'Review and submit'}
+];
+const BANDS = ['Up to ₹20 lakh','₹20 lakh to ₹40 lakh','₹40 lakh to ₹1 crore','₹1 crore to ₹5 crore','Above ₹5 crore'];
+
+const st = {screen:'welcome', sub:'', consent:false, dlStage:'', proof:'gst', proofDone:null, band:null, decl:false, t0:null, timer:null, otpLeft:30, log:[]};
+
+const $ = id => document.getElementById(id);
+const stage=$('stage'), actions=$('actions'), pb=$('pb'), body=$('body');
+const esc = v => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ref = p => p + '_' + Math.random().toString(36).slice(2,10).toUpperCase();
+const now = () => new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+
+const I = {
+  id:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.8-1.7 2-2.5 3.5-2.5s2.7.8 3.5 2.5M15 10h3M15 14h3"/></svg>',
+  doc:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+  shop:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-1.5-5h-13z"/><path d="M5 9v11h14V9M9 20v-5h6v5"/></svg>',
+  rupee:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10M7 9h10M13 20 7 13h2a4 4 0 0 0 0-8"/></svg>',
+  ok:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  info:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  lock:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  up:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>'
+};
+const okBadge = t => `<span class="badge">${I.ok}${esc(t)}</span>`;
+const kv = rows => `<dl class="kv">${rows.map(r=>`<div class="${r[2]||''}"><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`;
+
+/* ---------- developer console ---------- */
+function hl(obj){
+  const j = esc(JSON.stringify(obj,null,2));
+  return j.replace(/(&quot;(?:[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?)/g,(m,s,colon,b,n)=>{
+    if(s) return colon ? `<span class="k">${s}</span>${colon}` : `<span class="s">${s}</span>`;
+    if(b) return `<span class="b">${b}</span>`;
+    return `<span class="n">${n}</span>`;
+  });
+}
+function api(e){ st.log.push(Object.assign({time:now()},e)); drawLog(); }
+function drawLog(){
+  const L=$('conList');
+  if(!st.log.length){ L.innerHTML='<div class="con-empty">API calls appear here as the seller moves through the journey.<br>Each entry shows the request IndiaMART sends and what Decentro returns.</div>'; return; }
+  L.innerHTML = st.log.map((e,i)=>{
+    const last = i===st.log.length-1;
+    const kind = e.kind==='cb' ? 'cb' : e.kind==='in' ? 'in' : '';
+    const tag = e.kind==='cb' ? 'CALLBACK' : e.kind==='in' ? 'EVENT' : e.method;
+    return `<details class="ev" ${last?'open':''}>
+      <summary><span class="m ${kind}">${esc(tag)}</span><span class="p">${esc(e.path)}</span><span class="st">${esc(e.status||'')}</span></summary>
+      <div class="note2">${esc(e.time)} · ${esc(e.note)}</div>
+      <div class="tabs" role="group" aria-label="Payload view">
+        ${e.req?`<button type="button" data-i="${i}" data-v="req" aria-pressed="${e.res?'false':'true'}">${e.kind==='cb'?'Payload':'Request'}</button>`:''}
+        ${e.res?`<button type="button" data-i="${i}" data-v="res" aria-pressed="true">Response</button>`:''}
+      </div>
+      <pre id="pre${i}">${hl(e.res||e.req)}</pre>
+    </details>`;
+  }).join('');
+  L.scrollTop = L.scrollHeight;
+}
+$('conList').addEventListener('click',ev=>{
+  const b=ev.target.closest('button[data-i]'); if(!b) return;
+  const e=st.log[+b.dataset.i];
+  $('pre'+b.dataset.i).innerHTML = hl(b.dataset.v==='req'?e.req:e.res);
+  b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+});
+function setConsole(open){ body.classList.toggle('con-open',open); $('conBtn').setAttribute('aria-expanded',String(open)); }
+$('conBtn').onclick=()=>setConsole(!body.classList.contains('con-open'));
+$('conClose').onclick=()=>setConsole(false);
+$('scrim').onclick=()=>setConsole(false);
+$('conReset').onclick=()=>{ reset(); };
+
+/* ---------- chrome: rail + progress ---------- */
+function stepIndex(){ return STEPS.findIndex(s=>s.id===st.screen); }
+function drawChrome(){
+  const idx = st.screen==='done' ? STEPS.length : stepIndex();
+  $('railSteps').innerHTML = STEPS.map((s,i)=>{
+    const cls = i<idx ? 'ok' : i===idx ? 'on' : '';
+    return `<div class="rs ${cls}" ${i===idx?'aria-current="step"':''}><span class="dot">${i<idx?I.ok:i+1}</span>${esc(s.label)}</div>`;
+  }).join('');
+  const p=$('prog');
+  if(idx<0){ p.style.visibility='hidden'; p.innerHTML='<div class="bar"><i style="width:0"></i></div>'; }
+  else { p.style.visibility='visible';
+    const shown=Math.min(idx+1,STEPS.length);
+    p.innerHTML = `${st.screen==='done'?'All steps complete':`Step ${shown} of ${STEPS.length} · ${esc(STEPS[idx].label)}`}<div class="bar"><i style="width:${(idx/STEPS.length)*100+ (st.screen==='done'?0:100/STEPS.length/2)}%"></i></div>`;
+  }
+  pb.classList.toggle('hide', st.screen==='welcome');
+}
+function go(screen,sub=''){ clearInterval(st.timer); st.screen=screen; st.sub=sub; render(); stage.scrollTop=0; }
+function loading(msg,next,ms=1300){
+  stage.innerHTML=`<div class="loading"><div class="spin" aria-hidden="true"></div><div><b style="color:var(--foreground)">${esc(msg)}</b><div class="hint" style="margin-top:4px">This usually takes a few seconds</div></div></div>`;
+  actions.innerHTML=''; actions.style.display='none';
+  setTimeout(()=>{ actions.style.display=''; next(); }, ms);
+}
+function acts(html){ actions.innerHTML=html; }
+
+/* ---------- screens ---------- */
+function render(){
+  drawChrome();
+  const f = R[st.screen]; f();
+}
+const R = {};
+
+/* @dev Welcome — IndiaMART's own entry screen inside Seller Hub. No API call. */
+R.welcome = () => {
+  stage.innerHTML = `
+    <div class="hero">
+      <div class="ic" style="background:rgba(255,255,255,.14);color:#fff">${I.rupee}</div>
+      <div><b>Receive buyer payments on IndiaMART</b><p>Verify your business once. Payments from buyers settle straight to your bank account.</p></div>
+    </div>
+    <div><div class="eyebrow">Sole proprietor verification</div><h1>Get verified in four quick steps</h1></div>
+    <ul class="steps">
+      <li><span class="ic">${I.id}</span><div><b>Verify your identity</b><span>We fetch your CKYC record with a one-time password</span></div></li>
+      <li><span class="ic">${I.doc}</span><div><b>Fetch Aadhaar and Udyam</b><span>Shared directly from DigiLocker, no uploads</span></div></li>
+      <li><span class="ic">${I.shop}</span><div><b>Add business proof</b><span>GSTIN, GST certificate, or another business document</span></div></li>
+      <li><span class="ic">${I.rupee}</span><div><b>Declare annual turnover</b><span>Pick a range for the last financial year</span></div></li>
+    </ul>
+    <div class="note">${I.info}<span>Keep your PAN and the mobile numbers linked to your CKYC record and Aadhaar handy.</span></div>`;
+  acts(`<span class="hint grow">About 3 minutes</span><button class="btn btn-primary" id="go1">Start verification</button>`);
+  $('go1').onclick=()=>{ st.t0=Date.now(); go('ckyc','form'); };
+};
+
+/* @dev Step 1 — CKYC. Mocks: CKYC Search (PAN), CKYC Download Generate OTP, Validate OTP. */
+R.ckyc = () => {
+  if(st.sub==='form'){
+    stage.innerHTML = `
+      <div><div class="eyebrow">Step 1 of 5</div><h1>Verify your identity</h1></div>
+      <p class="lead">We'll find your CKYC record with your PAN and send a one-time password to the mobile number registered with it.</p>
+      <div class="field"><label for="pan">PAN</label><div class="inp"><input id="pan" value="${S.pan}" maxlength="10" autocomplete="off" style="text-transform:uppercase"></div></div>
+      <div class="field"><label for="mob">Mobile number</label><div class="inp"><span class="pre">+91</span><input id="mob" inputmode="numeric" value="${S.mobile}" maxlength="11"></div><span class="hint">The number registered with your CKYC record</span></div>
+      <label class="check"><input type="checkbox" id="cons" ${st.consent?'checked':''}><span>I agree to IndiaMART and its verification partner fetching my KYC record from the CKYC registry to open my seller payments account.</span></label>`;
+    acts(`<button class="btn btn-outline" id="back">Back</button><span class="grow"></span><button class="btn btn-primary" id="send" ${st.consent?'':'disabled'}>Send OTP</button>`);
+    $('cons').onchange=e=>{ st.consent=e.target.checked; $('send').disabled=!st.consent; };
+    $('back').onclick=()=>go('welcome');
+    $('send').onclick=()=>loading('Finding your CKYC record',()=>{
+      const r1=ref('IM_CKS');
+      api({method:'POST',path:'/v2/kyc/ckyc/search',status:'200 · 612 ms',note:'Look up the CKYC number for the PAN',
+        req:{reference_id:r1,document_type:'PAN',id_number:S.pan,consent:true,purpose:'Seller payments onboarding on IndiaMART'},
+        res:{decentroTxnId:'DCTRX'+r1.slice(-8),status:'SUCCESS',responseCode:'S00000',message:'CKYC record found',data:{ckycNumber:S.ckyc,name:'P**** M*******',type:'INDIVIDUAL'}}});
+      const r2=ref('IM_OTP');
+      api({method:'POST',path:'/v2/kyc/ckyc/download/generate-otp',status:'200 · 448 ms',note:'Send OTP to the mobile linked to the CKYC record',
+        req:{reference_id:r2,id_number:S.ckyc,mobile:S.mobile.replace(' ','')},
+        res:{decentroTxnId:'DCTRX'+r2.slice(-8),status:'SUCCESS',responseCode:'S00000',message:'OTP sent to the registered mobile number',data:{otpValidity:'600 seconds'}}});
+      go('ckyc','otp');
+    },1500);
+  }
+  else if(st.sub==='otp'){
+    st.otpLeft=30;
+    stage.innerHTML = `
+      <div><div class="eyebrow">Step 1 of 5</div><h1>Enter the OTP</h1></div>
+      <p class="lead">We sent a 6-digit code to ${S.mobileMask}, the number on your CKYC record.</p>
+      <div class="field"><label for="otp">One-time password</label><div class="inp"><input id="otp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></div>
+      <span class="hint" id="rs">Resend OTP in 0:30</span></div>
+      <div class="note">${I.info}<span>Demo: any 6 digits work.</span></div>`;
+    acts(`<button class="btn btn-outline" id="back">Back</button><span class="grow"></span><button class="btn btn-primary" id="ver" disabled>Verify</button>`);
+    const o=$('otp'); o.focus();
+    o.oninput=()=>{ o.value=o.value.replace(/\D/g,''); $('ver').disabled=o.value.length!==6; };
+    o.onkeydown=e=>{ if(e.key==='Enter' && o.value.length===6) $('ver').click(); };
+    st.timer=setInterval(()=>{ st.otpLeft--; const el=$('rs'); if(!el) return clearInterval(st.timer);
+      el.textContent = st.otpLeft>0 ? `Resend OTP in 0:${String(st.otpLeft).padStart(2,'0')}` : 'Didn\'t get it? Resend OTP'; if(st.otpLeft<=0) clearInterval(st.timer); },1000);
+    $('back').onclick=()=>go('ckyc','form');
+    $('ver').onclick=()=>loading('Downloading your CKYC record',()=>{
+      const r=ref('IM_CKV');
+      api({method:'POST',path:'/v2/kyc/ckyc/download/validate-otp',status:'200 · 903 ms',note:'Validate OTP and download the KYC record',
+        req:{reference_id:r,id_number:S.ckyc,otp:'******'},
+        res:{decentroTxnId:'DCTRX'+r.slice(-8),status:'SUCCESS',responseCode:'S00000',data:{personalDetails:{fullName:S.name,dob:'1988-08-14',gender:'F',pan:S.pan,mobileLinked:true},addressDetails:{permanent:S.addr},photo:'<base64 omitted>',kycDate:'2019-06-21'}}});
+      go('ckyc','done');
+    });
+  }
+  else {
+    stage.innerHTML = `
+      <div><div class="eyebrow">Step 1 of 5</div><h1>Your identity is verified</h1></div>
+      <div class="rec">
+        <div class="rec-h"><span class="avatar">PM</span><div><b>${S.name}</b><div class="src">Source: CKYC registry</div></div>${okBadge('Verified')}</div>
+        ${kv([['PAN',S.pan],['Date of birth',S.dob],['CKYC number',S.ckyc],['Mobile',S.mobileMask],['Address',S.addr,'wide']])}
+      </div>
+      <div class="note">${I.lock}<span>Your record was shared with your consent and is used only to verify your seller account.</span></div>`;
+    acts(`<span class="grow"></span><button class="btn btn-primary" id="nx">Continue</button>`);
+    $('nx').onclick=()=>go('dl', st.dlDone?'done':'intro');
+  }
+};
+
+/* @dev Step 2 — DigiLocker UIStream (Aadhaar + Udyam). The DigiLocker sheet is simulated; in production Decentro's UIStream hosts it and posts results to IndiaMART's callback_url. */
+R.dl = () => {
+  if(st.sub==='intro' || st.sub==='sheet'){
+    stage.innerHTML = `
+      <div><div class="eyebrow">Step 2 of 5</div><h1>Fetch Aadhaar and Udyam from DigiLocker</h1></div>
+      <p class="lead">Sign in to DigiLocker with your Aadhaar and approve sharing two documents. No uploads needed.</p>
+      <div class="rv">
+        <div class="rv-row"><span class="ic">${I.id}</span><div class="t"><b>Aadhaar</b><span>Issued by UIDAI</span></div><span class="badge n">Requested</span></div>
+        <div class="rv-row"><span class="ic">${I.doc}</span><div class="t"><b>Udyam Registration Certificate</b><span>Issued by the Ministry of MSME</span></div><span class="badge n">Requested</span></div>
+      </div>
+      <div class="note">${I.lock}<span>Only these two documents are shared. You can see and revoke access in your DigiLocker account.</span></div>`;
+    acts(`<span class="grow"></span><button class="btn btn-primary" id="dlgo">Continue to DigiLocker</button>`);
+    $('dlgo').onclick=()=>{
+      const r=ref('IM_DLS');
+      api({method:'POST',path:'/v2/kyc/uistreams/session',status:'200 · 384 ms',note:'Start a DigiLocker UIStream for Aadhaar and Udyam',
+        req:{reference_id:r,consent:true,purpose:'Seller payments onboarding on IndiaMART',uistream:'DIGILOCKER_AADHAAR_UDYAM',callback_url:'https://seller.indiamart.example/decentro/callback',redirect_url:'https://seller.indiamart.example/onboarding/step-3',enable_name_match:true,name_match_cutoff:80,additional_data:{name:S.name,mobile:S.mobile.replace(' ','')},language:'en'},
+        res:{decentroTxnId:'DCTRX'+r.slice(-8),status:'SUCCESS',responseCode:'S00000',data:{sessionId:'dls_'+r.slice(-8).toLowerCase(),uistreamUrl:'https://in.staging.decentro.tech/uistream/…',expiresIn:300}}});
+      api({kind:'in',path:'event_uistream_session_initiated',status:'event',note:'Seller opened the DigiLocker screen',req:{event:'event_uistream_session_initiated',reference_id:r}});
+      st.dlStage='login'; st.sub='sheet'; sheet();
+    };
+    if(st.sub==='sheet') sheet();
+  }
+  else {
+    stage.innerHTML = `
+      <div><div class="eyebrow">Step 2 of 5</div><h1>Documents fetched from DigiLocker</h1></div>
+      <div class="rec">
+        <div class="rec-h"><span class="ic">${I.id}</span><div><b>Aadhaar</b><div class="src">UIDAI via DigiLocker</div></div>${okBadge('Fetched')}</div>
+        ${kv([['Name',S.name],['Aadhaar number',S.aadhaar],['Date of birth',S.dob],['Gender','Female'],['Address',S.addr,'wide']])}
+      </div>
+      <div class="rec">
+        <div class="rec-h"><span class="ic">${I.doc}</span><div><b>Udyam Registration Certificate</b><div class="src">Ministry of MSME via DigiLocker</div></div>${okBadge('Fetched')}</div>
+        ${kv([['Udyam number',S.udyam],['Enterprise name',S.biz],['Organisation type','Proprietary'],['Enterprise type','Micro'],['Major activity','Trading'],['Registered on','03 Mar 2021']])}
+      </div>
+      <div class="checks">${okBadge('Name matches CKYC record')}${okBadge('Owner on Udyam matches PAN holder')}</div>`;
+    acts(`<span class="grow"></span><button class="btn btn-primary" id="nx">Continue</button>`);
+    $('nx').onclick=()=>go('biz');
+  }
+};
+function sheet(){
+  const card=$('card'); const old=card.querySelector('.dl-wrap'); if(old) old.remove();
+  const w=document.createElement('div'); w.className='dl-wrap';
+  const head=`<div class="dl-h"><span class="lk">DL</span><div><b>DigiLocker</b><small>Simulated for this demo</small></div></div>`;
+  let b='';
+  if(st.dlStage==='login') b=`<div class="dl-b"><b>Sign in with Aadhaar</b><div class="field"><label for="ad">Aadhaar number</label><div class="inp"><input id="ad" inputmode="numeric" value="9999 8888 4821" maxlength="14"></div></div><span class="hint">We'll send an OTP to your Aadhaar-linked mobile.</span><button class="btn btn-primary" id="dlb" style="background:#1f3b73">Next</button><button class="btn btn-link" id="dlc">Cancel</button></div>`;
+  if(st.dlStage==='otp') b=`<div class="dl-b"><b>Enter the OTP</b><span class="hint">Sent to your Aadhaar-linked mobile. Demo: any 6 digits work.</span><div class="inp"><input id="dlo" class="otp" inputmode="numeric" maxlength="6" placeholder="••••••" aria-label="DigiLocker OTP"></div><button class="btn btn-primary" id="dlb" style="background:#1f3b73" disabled>Sign in</button></div>`;
+  if(st.dlStage==='consent') b=`<div class="dl-b"><b>IndiaMART is requesting these documents</b><span class="hint">Purpose: seller payments onboarding</span>
+     <label class="doc"><input type="checkbox" checked disabled><span><b>Aadhaar</b><small>UIDAI</small></span></label>
+     <label class="doc"><input type="checkbox" checked disabled><span><b>Udyam Registration Certificate</b><small>Ministry of MSME</small></span></label>
+     <button class="btn btn-primary" id="dlb" style="background:#1f3b73">Allow</button><button class="btn btn-link" id="dlc">Deny</button></div>`;
+  w.innerHTML=`<div class="dl" role="dialog" aria-modal="true" aria-label="DigiLocker">${head}${b}</div>`;
+  card.appendChild(w);
+  const close=()=>{ w.remove(); st.sub='intro'; };
+  if($('dlc')) $('dlc').onclick=close;
+  if(st.dlStage==='login'){ $('dlb').onclick=()=>{ st.dlStage='otp'; sheet(); }; }
+  if(st.dlStage==='otp'){ const o=$('dlo'); o.focus(); o.oninput=()=>{ o.value=o.value.replace(/\D/g,''); $('dlb').disabled=o.value.length!==6; }; $('dlb').onclick=()=>{ st.dlStage='consent'; sheet(); }; }
+  if(st.dlStage==='consent'){ $('dlb').onclick=()=>{ w.remove(); loading('Fetching your documents',()=>{
+      api({kind:'cb',path:'success_uistream_documents_fetch',status:'→ callback_url',note:'Decentro posts both documents to IndiaMART',
+        req:{callbackType:'success_uistream_documents_fetch',status:'SUCCESS',data:{aadhaar:{name:S.name,maskedNumber:S.aadhaar,dob:'1988-08-14',gender:'F',address:S.addr,source:'UIDAI'},udyam:{udyamNumber:S.udyam,enterpriseName:S.biz,organisationType:'Proprietary',enterpriseType:'Micro',majorActivity:'Trading',dateOfRegistration:'2021-03-03'},nameMatch:{reference:'CKYC',score:100,result:'MATCH'}}}});
+      st.dlDone=true; go('dl','done'); },1600); }; }
+}
+
+/* @dev Step 3 — Business proof. GSTIN: public registry validate (GSTIN_DETAILED); uploads: document OCR. */
+R.biz = () => {
+  const tabs = [['gst','Fetch with GSTIN'],['cert','Upload GST certificate'],['other','Other business proof']];
+  let inner='';
+  if(st.proof==='gst'){
+    inner = `<div class="field"><label for="gin">GSTIN</label><div class="inp"><input id="gin" value="${S.gstin}" maxlength="15" style="text-transform:uppercase"><button class="btn btn-primary" id="fetch" type="button">Fetch</button></div><span class="hint">We'll pull your registration details from the GST network.</span></div>`;
+  } else {
+    const other = st.proof==='other';
+    inner = `${other?`<div class="field"><label for="dt">Document type</label><div class="inp"><select id="dt"><option>Shop and Establishment certificate</option><option>Trade licence</option><option>FSSAI licence</option></select></div></div>`:''}
+      <div class="drop" id="drop">${I.up}<div><b style="color:var(--foreground)">Drop your ${other?'document':'GST certificate (REG-06)'} here</b><div class="hint">PDF, JPG or PNG up to 5 MB</div></div>
+        <div class="row"><label class="btn btn-outline btn-sm" style="cursor:pointer">Choose file<input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png" class="sr"></label><button class="btn btn-outline btn-sm" id="sample" type="button">Use sample document</button></div></div>`;
+  }
+  let res='';
+  if(st.proofDone==='gst') res=`<div class="rec"><div class="rec-h"><span class="ic">${I.shop}</span><div><b>${S.gstin}</b><div class="src">GST network</div></div>${okBadge('Active')}</div>
+      ${kv([['Legal name',S.name],['Trade name',S.biz],['Constitution','Proprietorship'],['Registered on','12 Apr 2021'],['Taxpayer type','Regular'],['Last GSTR-3B','Oct 2026'],['Principal place of business',S.addr,'wide']])}</div>
+      <div class="checks">${okBadge('PAN in GSTIN matches')}${okBadge('Trade name matches Udyam')}</div>`;
+  if(st.proofDone==='cert') res=`<div class="rec"><div class="rec-h"><span class="ic">${I.doc}</span><div><b>GST certificate · REG-06</b><div class="src">Read from your upload</div></div>${okBadge('Read')}</div>
+      ${kv([['GSTIN',S.gstin],['Legal name',S.name],['Trade name',S.biz],['Constitution','Proprietorship'],['Date of liability','12 Apr 2021'],['Address',S.addr,'wide']])}</div>
+      <div class="checks">${okBadge('PAN in GSTIN matches')}${okBadge('Name matches CKYC record')}</div>`;
+  if(st.proofDone==='other') res=`<div class="rec"><div class="rec-h"><span class="ic">${I.doc}</span><div><b>${esc(st.otherType||'Shop and Establishment certificate')}</b><div class="src">Read from your upload</div></div>${okBadge('Read')}</div>
+      ${kv([['Registration number','PB-LDH-SE-2021-07734'],['Establishment name',S.biz],['Proprietor',S.name],['Valid till','31 Mar 2028'],['Address',S.addr,'wide']])}</div>
+      <div class="checks">${okBadge('Name matches CKYC record')}${okBadge('Business name matches Udyam')}</div>`;
+  stage.innerHTML = `
+    <div><div class="eyebrow">Step 3 of 5</div><h1>Add proof of your business</h1></div>
+    <div class="seg" role="group" aria-label="Business proof type">${tabs.map(t=>`<button type="button" data-p="${t[0]}" aria-pressed="${st.proof===t[0]}">${t[1]}</button>`).join('')}</div>
+    ${res || inner}`;
+  acts(`<button class="btn btn-outline" id="back">Back</button><span class="grow"></span>${res?'<button class="btn btn-link" id="chg">Change</button>':''}<button class="btn btn-primary" id="nx" ${res?'':'disabled'}>Continue</button>`);
+  stage.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ st.proof=b.dataset.p; st.proofDone=null; R.biz(); });
+  $('back').onclick=()=>go('dl','done');
+  $('nx').onclick=()=>go('turn');
+  if($('chg')) $('chg').onclick=()=>{ st.proofDone=null; R.biz(); };
+  if(!res && st.proof==='gst'){
+    $('fetch').onclick=()=>loading('Fetching GST registration',()=>{
+      const r=ref('IM_GST');
+      api({method:'POST',path:'/kyc/public_registry/validate',status:'200 · 1.1 s',note:'Validate GSTIN with detailed registration data',
+        req:{reference_id:r,document_type:'GSTIN_DETAILED',id_number:S.gstin,consent:'Y',consent_purpose:'Seller payments onboarding on IndiaMART'},
+        res:{decentroTxnId:'DCTRX'+r.slice(-8),status:'SUCCESS',responseCode:'S00000',kycResult:{gstin:S.gstin,legalName:S.name,tradeName:S.biz,constitutionOfBusiness:'Proprietorship',gstnStatus:'Active',dateOfRegistration:'2021-04-12',taxpayerType:'Regular',principalPlaceOfBusiness:S.addr,filingStatus:[{returnType:'GSTR3B',taxPeriod:'102026',status:'Filed'}]}}});
+      st.proofDone='gst'; R.biz(); });
+  }
+  if(!res && st.proof!=='gst'){
+    const run=()=>{ st.otherType = $('dt') ? $('dt').value : null; loading('Reading your document',()=>{
+      const r=ref('IM_OCR'); const isCert=st.proof==='cert';
+      api({method:'POST',path:'/v2/kyc/scan_extract/ocr',status:'200 · 1.4 s',note: isCert?'Extract fields from the GST certificate':'Extract fields from the business document',
+        req:{reference_id:r,document_type:isCert?'GST_CERTIFICATE':'SHOP_ESTABLISHMENT',consent:'Y',consent_purpose:'Seller payments onboarding on IndiaMART',document:'<file: multipart upload>'},
+        res:{decentroTxnId:'DCTRX'+r.slice(-8),status:'SUCCESS',responseCode:'S00000',ocrResult: isCert?{gstin:S.gstin,legalName:S.name,tradeName:S.biz,constitution:'Proprietorship',dateOfLiability:'2021-04-12'}:{registrationNumber:'PB-LDH-SE-2021-07734',establishmentName:S.biz,employerName:S.name,validTill:'2028-03-31'}}});
+      st.proofDone=st.proof; R.biz(); },1500); };
+    $('sample').onclick=run;
+    $('file').onchange=e=>{ if(e.target.files.length) run(); };
+    const d=$('drop');
+    d.ondragover=e=>{ e.preventDefault(); d.classList.add('over'); };
+    d.ondragleave=()=>d.classList.remove('over');
+    d.ondrop=e=>{ e.preventDefault(); d.classList.remove('over'); run(); };
+  }
+};
+
+/* @dev Step 4 — Turnover self-declaration. Captured by IndiaMART's form; no Decentro call. Sent with the final application. */
+R.turn = () => {
+  stage.innerHTML = `
+    <div><div class="eyebrow">Step 4 of 5</div><h1>Declare your annual turnover</h1></div>
+    <p class="lead">Pick the range that covers ${esc(S.biz)}'s total sales in ${S.fy}.</p>
+    <div class="bands" role="radiogroup" aria-label="Annual turnover">${BANDS.map((b,i)=>`<label class="band"><input type="radio" name="band" value="${i}" ${st.band===i?'checked':''}>${b}</label>`).join('')}</div>
+    <label class="check"><input type="checkbox" id="decl" ${st.decl?'checked':''}><span>I declare that the turnover above is correct for my business for ${S.fy}, to the best of my knowledge.</span></label>`;
+  acts(`<button class="btn btn-outline" id="back">Back</button><span class="grow"></span><button class="btn btn-primary" id="nx">Continue</button>`);
+  const upd=()=>{ $('nx').disabled = !(st.band!==null && st.decl); };
+  stage.querySelectorAll('input[name=band]').forEach(r=>r.onchange=()=>{ st.band=+r.value; upd(); });
+  $('decl').onchange=e=>{ st.decl=e.target.checked; upd(); }; upd();
+  $('back').onclick=()=>go('biz');
+  $('nx').onclick=()=>{
+    api({kind:'in',path:'turnover_declaration captured',status:'client',note:'Stored by IndiaMART and sent with the application',req:{financialYear:'2025-26',turnoverBand:BANDS[st.band],selfDeclared:true,declaredAt:new Date(Date.now()+19800000).toISOString().slice(0,19)+'+05:30'}});
+    go('rev');
+  };
+};
+
+/* @dev Step 5 — Review and submit. Final callback to IndiaMART carries the consolidated seller profile. */
+R.rev = () => {
+  const proofTxt = st.proofDone==='gst' ? `GSTIN ${S.gstin} · Active` : st.proofDone==='cert' ? `GST certificate · ${S.gstin}` : `${st.otherType||'Shop and Establishment certificate'}`;
+  stage.innerHTML = `
+    <div><div class="eyebrow">Step 5 of 5</div><h1>Review and submit</h1></div>
+    <p class="lead">Check your details. You can edit any section before you submit.</p>
+    <div class="rv">
+      <div class="rv-row"><span class="ic">${I.id}</span><div class="t"><b>${S.name}</b><span>CKYC verified · PAN ${S.pan}</span></div><button class="btn btn-link" data-g="ckyc">Edit</button></div>
+      <div class="rv-row"><span class="ic">${I.doc}</span><div class="t"><b>Aadhaar and Udyam</b><span>${S.aadhaar} · ${S.udyam}</span></div><button class="btn btn-link" data-g="dl">Edit</button></div>
+      <div class="rv-row"><span class="ic">${I.shop}</span><div class="t"><b>${S.biz}</b><span>${esc(proofTxt)}</span></div><button class="btn btn-link" data-g="biz">Edit</button></div>
+      <div class="rv-row"><span class="ic">${I.rupee}</span><div class="t"><b>${BANDS[st.band]}</b><span>Self-declared turnover, ${S.fy}</span></div><button class="btn btn-link" data-g="turn">Edit</button></div>
+    </div>`;
+  acts(`<button class="btn btn-outline" id="back">Back</button><span class="grow"></span><button class="btn btn-primary" id="sub">Submit</button>`);
+  stage.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{ const g=b.dataset.g; go(g, g==='ckyc'?'done':g==='dl'?'done':''); });
+  $('back').onclick=()=>go('turn');
+  $('sub').onclick=()=>loading('Submitting your application',()=>{
+    const id='IM-SP-'+Math.floor(100000+Math.random()*899999);
+    st.appId=id;
+    api({kind:'cb',path:'onboarding.completed',status:'→ callback_url',note:'Consolidated seller profile sent to IndiaMART',
+      req:{callbackType:'onboarding.completed',applicationId:id,status:'VERIFIED',entityType:'SOLE_PROPRIETOR',seller:{name:S.name,pan:S.pan,mobile:S.mobileMask,ckycNumber:S.ckyc,address:S.addr},
+        documents:{aadhaar:{maskedNumber:S.aadhaar,source:'DIGILOCKER'},udyam:{number:S.udyam,source:'DIGILOCKER'},businessProof:{type: st.proofDone==='gst'?'GSTIN_DETAILED':st.proofDone==='cert'?'GST_CERTIFICATE':'OTHER',reference: st.proofDone==='other'?'PB-LDH-SE-2021-07734':S.gstin}},
+        turnover:{financialYear:'2025-26',band:BANDS[st.band],selfDeclared:true},checks:{nameMatch:'MATCH',panGstinMatch: st.proofDone!=='other',udyamOwnerMatch:true}}});
+    go('done');
+  },1600);
+};
+
+/* @dev Done — IndiaMART's confirmation. */
+R.done = () => {
+  const secs = st.t0 ? Math.round((Date.now()-st.t0)/1000) : 0;
+  const took = secs ? `${Math.floor(secs/60)} min ${secs%60} s` : '';
+  stage.innerHTML = `
+    <div class="done-ic">${I.ok.replace('width="14" height="14"','width="34" height="34"').replace('currentColor','#15803d')}</div>
+    <div class="center"><h1>You're verified, ${S.first}</h1><p class="lead" style="margin-top:6px">${esc(S.biz)} can now receive buyer payments on IndiaMART.</p></div>
+    <div class="rec">${kv([['Application ID',st.appId||'IM-SP-000000'],['Status','Verified'],['Entity','Sole proprietor'],['Time taken',took||'Under 3 min']])}</div>
+    <div class="note">${I.info}<span>Next, add the bank account where you want buyer payments settled.</span></div>`;
+  acts(`<button class="btn btn-outline" id="again">Restart demo</button><span class="grow"></span><button class="btn btn-primary" id="dash">Go to Seller Hub</button>`);
+  $('again').onclick=reset; $('dash').onclick=reset;
+};
+
+function reset(){
+  clearInterval(st.timer);
+  Object.assign(st,{screen:'welcome',sub:'',consent:false,dlStage:'',proof:'gst',proofDone:null,band:null,decl:false,t0:null,log:[],appId:null,otherType:null,dlDone:false});
+  const w=$('card').querySelector('.dl-wrap'); if(w) w.remove();
+  drawLog(); render();
+}
+
+addEventListener('keydown',e=>{ if(e.key==='Escape' && body.classList.contains('con-open') && innerWidth<1200) setConsole(false); });
+if(innerWidth>=1200) setConsole(true);
+drawLog(); render();
+}
+</script>
+</body>
+</html>
