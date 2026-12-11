@@ -37,12 +37,12 @@ button{cursor:pointer}
 
 .app{height:100dvh;display:flex;flex-direction:column}
 .top{height:60px;flex:none;display:flex;align-items:center;gap:14px;padding:0 20px;background:#fff;border-bottom:1px solid var(--border)}
-.top img{height:30px;width:auto;display:block}
+.top img{height:30px;width:auto;display:block;flex:none}
 .top .vr{width:1px;height:24px;background:var(--border)}
 .top .ttl{font-weight:600;font-size:15px}
 .top .sp{flex:1}
-.chip{font-size:12px;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);white-space:nowrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:var(--radius);border:1px solid transparent;font-weight:600;font-size:var(--fs-b);transition:background .15s,border-color .15s}
+.chip{flex:none;font-size:12px;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--warn-soft);color:var(--warn);white-space:nowrap}
+.btn{white-space:nowrap;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:var(--radius);border:1px solid transparent;font-weight:600;font-size:var(--fs-b);transition:background .15s,border-color .15s}
 .btn-primary{background:var(--primary);color:#fff}
 .btn-primary:hover{background:var(--primary-hover)}
 .btn-primary:disabled{background:#c7cbe3;cursor:not-allowed}
@@ -76,7 +76,8 @@ button{cursor:pointer}
 .actions{flex:none;display:flex;gap:10px;align-items:center;padding:12px var(--pad);border-top:1px solid var(--border);background:#fff}
 .actions .grow{flex:1}
 .actions .btn-primary{min-width:160px}
-.pb{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 0 11px;font-size:11.5px;color:#667085;background:#fafbfc;border-top:1px solid var(--border)}
+.actions .hint{flex:1 1 0}
+.pb{flex:none;display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 0 11px;font-size:11.5px;line-height:1;color:#667085;background:#fafbfc;border-top:1px solid var(--border)}
 .pb svg{display:block}
 .pb.hide{display:none}
 
@@ -119,7 +120,7 @@ h1{font-size:var(--fs-h);line-height:1.2;margin:0;letter-spacing:-.2px;text-wrap
 .kv dt{font-size:11.5px;color:var(--muted-foreground);font-weight:500}
 .kv dd{margin:0;font-weight:600;font-size:13.5px;overflow-wrap:anywhere}
 .kv .wide{grid-column:1/-1}
-.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--success-soft);color:var(--success);white-space:nowrap}
+.badge{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--success-soft);color:var(--success);white-space:nowrap}
 .badge.n{background:var(--muted);color:var(--muted-foreground)}
 .avatar{width:44px;height:44px;border-radius:10px;background:#dfe2f6;color:var(--primary);display:grid;place-items:center;font-weight:700;flex:none}
 .checks{display:flex;flex-wrap:wrap;gap:8px}
@@ -164,14 +165,17 @@ h1{font-size:var(--fs-h);line-height:1.2;margin:0;letter-spacing:-.2px;text-wrap
 .doc small{display:block;color:var(--muted-foreground);font-size:12px}
 
 /* developer console */
-.console{background:var(--code-bg);color:var(--code-ink);display:flex;flex-direction:column;min-height:0;overflow:hidden;border-left:1px solid #1e2645}
+.console{container-type:inline-size;background:var(--code-bg);color:var(--code-ink);display:flex;flex-direction:column;min-height:0;overflow:hidden;border-left:1px solid #1e2645}
 .body:not(.con-open) .console{visibility:hidden}
 .con-h{display:flex;align-items:center;gap:10px;padding:0 14px;height:52px;flex:none;border-bottom:1px solid #222a4a}
-.con-h b{font-size:14px;color:#fff}
-.con-h .env{font-size:11px;padding:2px 8px;border-radius:999px;background:#25305a;color:#aeb7e0;font-weight:500}
+.con-h b{font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.con-h .env{flex:none;white-space:nowrap;font-size:11px;padding:2px 8px;border-radius:999px;background:#25305a;color:#aeb7e0;font-weight:500}
 .con-h .sp{flex:1}
-.con-h button{background:transparent;border:1px solid #2c3660;color:#c9cff0;border-radius:8px;height:34px;padding:0 10px;font-size:12.5px}
+.con-h button{flex:none;white-space:nowrap;background:transparent;border:1px solid #2c3660;color:#c9cff0;border-radius:8px;height:34px;padding:0 10px;font-size:12.5px}
 .con-h button:hover{background:#1c2444}
+.con-h .short{display:none}
+@container (max-width:480px){ .con-h .env{display:none} }
+@container (max-width:350px){ .con-h .long{display:none} .con-h .short{display:inline} }
 .con-list{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
 .con-empty{color:var(--code-muted);font-size:13px;padding:24px 8px;text-align:center;line-height:1.6}
 .ev{background:var(--code-panel);border:1px solid #222a4a;border-radius:10px;overflow:hidden}
@@ -217,11 +221,12 @@ h1{font-size:var(--fs-h);line-height:1.2;margin:0;letter-spacing:-.2px;text-wrap
   .body.con-open .console{transform:none}
   .grid2,.bands{grid-template-columns:minmax(0,1fr)}
   .kv{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .actions .btn-primary{flex:1;min-width:0}
+  .actions .btn-primary{flex:1 0 auto;min-width:0}
   .seg button{font-size:12px}
 }
-@media (max-width:380px){ .kv{grid-template-columns:minmax(0,1fr)} .hero{flex-direction:column;align-items:flex-start} }
+@media (max-width:380px){ .kv{grid-template-columns:minmax(0,1fr)} .hero{flex-direction:column;align-items:flex-start} .actions{gap:8px} .actions .btn{padding:0 14px} }
 @media (max-height:640px) and (min-width:641px){ .top{height:52px} .rail{padding-top:14px} }
+@media (max-height:480px){ .main{padding:8px 12px} .actions{padding:8px var(--pad)} .pb{padding:6px 0 7px} .prog{padding-top:10px} }
 @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
 </style>
 </head>
@@ -252,7 +257,7 @@ h1{font-size:var(--fs-h);line-height:1.2;margin:0;letter-spacing:-.2px;text-wrap
         <div class="prog" id="prog"></div>
         <div class="stage" id="stage"></div>
         <div class="actions" id="actions"></div>
-        <div class="pb" id="pb">Powered by <svg width="82" height="16" viewBox="0 0 2749.7 538.2" role="img" aria-label="Decentro"><use href="#decentro-logo"/></svg></div>
+        <div class="pb" id="pb"><span>Powered by</span><svg width="76" height="9" viewBox="120 120 2510 298" role="img" aria-label="Decentro"><use href="#decentro-logo" x="0" y="0" width="2749.7" height="538.2"/></svg></div>
       </section>
     </main>
 
@@ -260,7 +265,7 @@ h1{font-size:var(--fs-h);line-height:1.2;margin:0;letter-spacing:-.2px;text-wrap
     <aside class="console" id="console" aria-label="Developer console">
       <div class="con-h">
         <b>Developer console</b><span class="env">Sandbox · mock</span><span class="sp"></span>
-        <button id="conReset" type="button">Restart demo</button>
+        <button id="conReset" type="button" aria-label="Restart demo"><span class="long">Restart demo</span><span class="short">Restart</span></button>
         <button id="conClose" type="button" aria-label="Close developer console">Close</button>
       </div>
       <div class="con-list" id="conList"></div>
@@ -629,7 +634,7 @@ R.done = () => {
     <div class="center"><h1>You're verified, ${S.first}</h1><p class="lead" style="margin-top:6px">${esc(S.biz)} can now receive buyer payments on IndiaMART.</p></div>
     <div class="rec">${kv([['Application ID',st.appId||'IM-SP-000000'],['Status','Verified'],['Entity','Sole proprietor'],['Time taken',took||'Under 3 min']])}</div>
     <div class="note">${I.info}<span>Next, add the bank account where you want buyer payments settled.</span></div>`;
-  acts(`<button class="btn btn-outline" id="again">Restart demo</button><span class="grow"></span><button class="btn btn-primary" id="dash">Go to Seller Hub</button>`);
+  acts(`<button class="btn btn-outline" id="again">Start over</button><span class="grow"></span><button class="btn btn-primary" id="dash">Go to Seller Hub</button>`);
   $('again').onclick=reset; $('dash').onclick=reset;
 };
 
